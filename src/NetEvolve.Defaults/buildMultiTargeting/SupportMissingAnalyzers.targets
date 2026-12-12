@@ -1,6 +1,5 @@
 <Project>
   <ItemGroup>
-    <RecommendedPackage Include="Meziantou.Analyzer" />
     <RecommendedPackage Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" />
     <RecommendedPackage Include="Microsoft.CodeAnalysis.NetAnalyzers" />
     <RecommendedPackage Include="Microsoft.VisualStudio.Threading.Analyzers" />

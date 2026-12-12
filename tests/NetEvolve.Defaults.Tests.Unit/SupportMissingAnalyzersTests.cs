@@ -13,7 +13,6 @@ internal class SupportMissingAnalyzersTests
 
         var recommended = evaluated.GetItemIncludes("RecommendedPackage");
 
-        _ = await Assert.That(recommended).Contains("Meziantou.Analyzer");
         _ = await Assert.That(recommended).Contains("Microsoft.CodeAnalysis.BannedApiAnalyzers");
         _ = await Assert.That(recommended).Contains("Microsoft.CodeAnalysis.NetAnalyzers");
         _ = await Assert.That(recommended).Contains("Microsoft.VisualStudio.Threading.Analyzers");
@@ -24,6 +23,6 @@ internal class SupportMissingAnalyzersTests
         _ = await Assert.That(recommended).Contains("Roslynator.CodeAnalysis.Analyzers");
         _ = await Assert.That(recommended).Contains("Roslynator.CodeFixes");
         _ = await Assert.That(recommended).Contains("Roslynator.Refactorings");
-        _ = await Assert.That(recommended.Count).IsEqualTo(11);
+        _ = await Assert.That(recommended.Count).IsEqualTo(10);
     }
 }
