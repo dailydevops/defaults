@@ -4,7 +4,7 @@
     <UseAppHost Condition="'$(TargetFramework)' != 'net10.0'">false</UseAppHost>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <NoWarn>$(NoWarn);VSTHRD200;MA0002;</NoWarn>
+    <NoWarn>$(NoWarn);VSTHRD200;</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Build" ExcludeAssets="runtime" />

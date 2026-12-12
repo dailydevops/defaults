@@ -330,7 +330,6 @@ NetEvolve.Defaults recommends the following analyzer packages for maximum code q
 
 | Package                                      | Purpose                                                   |
 | -------------------------------------------- | --------------------------------------------------------- |
-| `Meziantou.Analyzer`                         | Additional code quality and best-practice diagnostics     |
 | `Microsoft.CodeAnalysis.BannedApiAnalyzers`  | Enforces restrictions on banned APIs across the codebase  |
 | `Microsoft.CodeAnalysis.NetAnalyzers`        | Built-in .NET platform analyzers for modern code patterns |
 | `Microsoft.VisualStudio.Threading.Analyzers` | Detects threading and async/await anti-patterns           |
