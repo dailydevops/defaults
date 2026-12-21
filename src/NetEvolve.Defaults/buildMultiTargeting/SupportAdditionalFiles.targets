@@ -8,11 +8,7 @@
     Once a destination has been synchronized, the result is cached build-wide (per MSBuild node) via
     RegisterTaskObject, so further projects built on the same node skip the work entirely.
   -->
-  <UsingTask
-    TaskName="NetEvolveSyncConfigFiles"
-    TaskFactory="RoslynCodeTaskFactory"
-    AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll"
-  >
+  <UsingTask TaskName="NetEvolveSyncConfigFiles" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
     <ParameterGroup>
       <Files ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
     </ParameterGroup>
