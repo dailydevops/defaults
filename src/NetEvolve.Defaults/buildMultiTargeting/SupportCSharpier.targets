@@ -1,0 +1,34 @@
+<Project>
+  <!--
+    Opt-in: run CSharpier once per build over the repository root instead of once per project.
+    CSharpier.MSBuild reads CSharpier_Bypass when its target runs, so setting it here disables the per-project run.
+    A value of 'true' set by the consumer is left alone and disables the shared run as well.
+  -->
+  <PropertyGroup Condition=" '$(NetEvolve_CSharpierOncePerBuild)' == 'true' and '$(CSharpier_Bypass)' != 'true' ">
+    <_NetEvolveCSharpierOnce>true</_NetEvolveCSharpierOnce>
+    <CSharpier_Bypass>true</CSharpier_Bypass>
+  </PropertyGroup>
+  <!--
+    Every project calls the same project file with the same global properties, so MSBuild executes it only once per
+    build, across all nodes, and every caller waits for the result. The tool path is normalized, because
+    CSharpier.MSBuild spells it differently for single- and multi-targeting projects.
+  -->
+  <Target
+    Name="_NetEvolveCSharpierOncePerBuild"
+    BeforeTargets="DispatchToInnerBuilds;BeforeBuild"
+    DependsOnTargets="_NetEvolveResolveConfigDir;UpdateEditorConfig"
+    Condition=" '$(_NetEvolveCSharpierOnce)' == 'true' and '$(CSharpierDllPath)' != '' "
+  >
+    <PropertyGroup>
+      <_NetEvolveCSharpierRoot>$(ConfigDir)</_NetEvolveCSharpierRoot>
+      <_NetEvolveCSharpierRoot Condition=" '$(_NetEvolveCSharpierRoot)' == '' or '$(_NetEvolveCSharpierRoot)' == '*Undefined*' ">$(MSBuildProjectDirectory)</_NetEvolveCSharpierRoot>
+      <_NetEvolveCSharpierRoot>$([System.IO.Path]::GetFullPath('$(_NetEvolveCSharpierRoot)').TrimEnd('\').TrimEnd('/'))</_NetEvolveCSharpierRoot>
+    </PropertyGroup>
+    <MSBuild
+      Projects="$(MSBuildThisFileDirectory)SupportCSharpier.proj"
+      Targets="Run"
+      Properties="CSharpierRoot=$([MSBuild]::Escape('$(_NetEvolveCSharpierRoot)'));CSharpierHost=$(CSharpier_dotnet_Path);CSharpierTool=$([System.IO.Path]::GetFullPath('$(CSharpierDllPath)'));CSharpierCommand=$(CSharpierCommand);CSharpierArgs=$([MSBuild]::Escape('$(CSharpierArgs)'))"
+      RemoveProperties="TargetFramework;RuntimeIdentifier;SelfContained"
+    />
+  </Target>
+</Project>

@@ -423,6 +423,24 @@ Before each build of each project, these files are synchronized into the reposit
 
 The `.csharpierrc.yaml` pins the CSharpier options derived from the `.editorconfig` (C#: `printWidth` 120, `indentSize` 4, spaces, `lf`; XML/MSBuild files: `printWidth` 200, `indentSize` 2). CSharpier prefers `.csharpierrc.yaml` over `.editorconfig`, so formatting stays stable even when the `.editorconfig` is unreadable for a moment. Keep both files consistent when overriding either of them.
 
+## Run CSharpier Once per Build
+
+`CSharpier.MSBuild` formats (or checks) each project directory separately, so a solution build starts CSharpier once per project. Opt in to a single run over the repository root instead:
+
+```xml
+<PropertyGroup>
+  <NetEvolve_CSharpierOncePerBuild>true</NetEvolve_CSharpierOncePerBuild>
+</PropertyGroup>
+```
+
+Set the property in `Directory.Build.props`. The package then disables the per-project run of `CSharpier.MSBuild`, and all projects wait for one shared run over the repository root (see [Shared Configuration Files](#shared-configuration-files)) before they build. You still reference `CSharpier.MSBuild` yourself.
+
+* The run covers every file below the repository root, including files outside of project folders, such as `Directory.Build.props`. A `check` can therefore report files that were not checked before.
+* Building a single project also processes the whole repository.
+* Projects with different `CSharpier_Check`, `CSharpier_LogLevel` or `CSharpier_UnformattedAsWarnings` values cause one run per distinct combination.
+* `CSharpier_Bypass` set to `true` still skips CSharpier. Setting it in a single project does not exclude that project's files from the shared run; use `.csharpierignore` for that.
+* `CSharpier.MSBuild` logs `CSharpier bypassed because CSharpier_Bypass is set to 'true'` for each project. This message is expected.
+
 ## MSBuild Integration
 
 All NetEvolve.Defaults settings are implemented as MSBuild properties and can be overridden at any level:
