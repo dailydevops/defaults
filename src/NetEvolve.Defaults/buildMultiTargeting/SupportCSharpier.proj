@@ -1,0 +1,9 @@
+<Project>
+  <!-- Built by SupportCSharpier.targets; mirrors the command of CSharpier.MSBuild, but for the repository root. -->
+  <Target Name="Run">
+    <Exec
+      IgnoreExitCode="true"
+      Command="&quot;$(CSharpierHost)&quot; exec &quot;$(CSharpierTool)&quot; $(CSharpierCommand) $(CSharpierArgs) --log-format msBuild --no-msbuild-check --syntax-errors-as-warnings &quot;$(CSharpierRoot)&quot;"
+    />
+  </Target>
+</Project>

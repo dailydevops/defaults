@@ -60,6 +60,16 @@
       </Code>
     </Task>
   </UsingTask>
+  <!-- Repository root: the solution directory, otherwise the folder of the nearest Directory.Packages.props. -->
+  <Target Name="_NetEvolveResolveConfigDir">
+    <PropertyGroup>
+      <ConfigDir>$(SolutionDir)</ConfigDir>
+      <ConfigDir Condition=" ('$(ConfigDir)' == '' or '$(ConfigDir)' == '*Undefined*') and '$(MSBuildProjectDirectory)' != ''"
+        >$([MSBuild]::GetDirectoryNameOfFileAbove($(MSBuildProjectDirectory), Directory.Packages.props))</ConfigDir>
+      <ConfigDir Condition=" ('$(ConfigDir)' == '' or '$(ConfigDir)' == '*Undefined*') and '$(ProjectDir)' != '' "
+        >$([MSBuild]::GetDirectoryNameOfFileAbove($(ProjectDir), Directory.Packages.props))</ConfigDir>
+    </PropertyGroup>
+  </Target>
   <!--
     Projects build in parallel and every project runs this target, while other projects may already read these
     files (e.g. `csharpier check` reading .editorconfig). Therefore a file is only written when its content differs
@@ -69,17 +79,11 @@
   <Target
     Name="UpdateEditorConfig"
     BeforeTargets="DispatchToInnerBuilds;BeforeBuild;CSharpierFormat"
+    DependsOnTargets="_NetEvolveResolveConfigDir"
     Condition=" '$(DisableSupportAdditionalFiles)' != 'true'
                 and (('$(IsCrossTargetingProject)' == 'true' and '$(IsCrossTargetingBuild)' == 'true')
                     or ('$(IsCrossTargetingProject)' == 'false' and '$(IsCrossTargetingBuild)' != 'true')) "
   >
-    <PropertyGroup>
-      <ConfigDir>$(SolutionDir)</ConfigDir>
-      <ConfigDir Condition=" ('$(ConfigDir)' == '' or '$(ConfigDir)' == '*Undefined*') and '$(MSBuildProjectDirectory)' != ''"
-        >$([MSBuild]::GetDirectoryNameOfFileAbove($(MSBuildProjectDirectory), Directory.Packages.props))</ConfigDir>
-      <ConfigDir Condition=" ('$(ConfigDir)' == '' or '$(ConfigDir)' == '*Undefined*') and '$(ProjectDir)' != '' "
-        >$([MSBuild]::GetDirectoryNameOfFileAbove($(ProjectDir), Directory.Packages.props))</ConfigDir>
-    </PropertyGroup>
     <ItemGroup>
       <_NetEvolveConfigFile Include="$(MSBuildThisFileDirectory)..\configurations\template.editorconfig" Destination="$([MSBuild]::NormalizePath('$(ConfigDir)', '.editorconfig'))" />
       <_NetEvolveConfigFile Include="$(MSBuildThisFileDirectory)..\configurations\template.csharpierrc.yaml" Destination="$([MSBuild]::NormalizePath('$(ConfigDir)', '.csharpierrc.yaml'))" />
