@@ -4,6 +4,63 @@
     <IsCrossTargetingProject Condition="$(TargetFrameworks) != ''">true</IsCrossTargetingProject>
   </PropertyGroup>
   <!--
+    Synchronizes all files in a single in-process task call, so no child process is spawned per file and project.
+    Once a destination has been synchronized, the result is cached build-wide (per MSBuild node) via
+    RegisterTaskObject, so further projects built on the same node skip the work entirely.
+  -->
+  <UsingTask TaskName="NetEvolveSyncConfigFiles" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Files ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System" />
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Linq" />
+      <Code Type="Fragment" Language="cs">
+        <![CDATA[
+        var engine = BuildEngine as Microsoft.Build.Framework.IBuildEngine4;
+        foreach (var item in Files)
+        {
+            var source = item.GetMetadata("FullPath");
+            var destination = item.GetMetadata("Destination");
+            var key = "NetEvolve.Defaults.ConfigFile|" + destination;
+            if (engine != null && engine.GetRegisteredTaskObject(key, Microsoft.Build.Framework.RegisteredTaskObjectLifetime.Build) != null)
+            {
+                continue;
+            }
+            try
+            {
+                var needsCopy = !File.Exists(destination)
+                    || !File.ReadAllBytes(source).SequenceEqual(File.ReadAllBytes(destination));
+                if (needsCopy)
+                {
+                    var temp = destination + "." + System.Diagnostics.Process.GetCurrentProcess().Id + ".tmp";
+                    try
+                    {
+                        File.Copy(source, temp, true);
+                        if (File.Exists(destination)) { File.Replace(temp, destination, null); }
+                        else { File.Move(temp, destination); }
+                    }
+                    finally
+                    {
+                        if (File.Exists(temp)) { File.Delete(temp); }
+                    }
+                }
+                if (engine != null)
+                {
+                    engine.RegisterTaskObject(key, true, Microsoft.Build.Framework.RegisteredTaskObjectLifetime.Build, false);
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.LogMessage(Microsoft.Build.Framework.MessageImportance.Low, "Could not synchronize '" + destination + "': " + ex.Message);
+            }
+        }
+        ]]>
+      </Code>
+    </Task>
+  </UsingTask>
+  <!--
     Projects build in parallel and every project runs this target, while other projects may already read these
     files (e.g. `csharpier check` reading .editorconfig). Therefore a file is only written when its content differs
     from the template, and then atomically: copied to a process-unique temporary file in the same directory and
@@ -31,17 +88,6 @@
       <_NetEvolveConfigFile Include="$(MSBuildThisFileDirectory)..\configurations\template.gitattributes" Destination="$([MSBuild]::NormalizePath('$(ConfigDir)', '.gitattributes'))" />
     </ItemGroup>
 
-    <Exec
-      Condition="'$(OS)' == 'Windows_NT'"
-      Command="pwsh -NoProfile -NonInteractive -Command &quot;$s='%(_NetEvolveConfigFile.FullPath)';$d='%(_NetEvolveConfigFile.Destination)';$t=$d+'.'+$PID+'.tmp';try{if(-not(Test-Path -LiteralPath $d) -or (Get-FileHash -LiteralPath $s -ErrorAction Stop).Hash -ne (Get-FileHash -LiteralPath $d -ErrorAction Stop).Hash){Copy-Item -LiteralPath $s -Destination $t -Force -ErrorAction Stop;[System.IO.File]::Move($t,$d,$true)}}catch{Remove-Item -LiteralPath $t -Force -ErrorAction SilentlyContinue}&quot;"
-      ContinueOnError="true"
-      IgnoreExitCode="true"
-    />
-    <Exec
-      Condition="'$(OS)' != 'Windows_NT'"
-      Command="bash -c &quot;cmp -s '%(_NetEvolveConfigFile.FullPath)' '%(_NetEvolveConfigFile.Destination)' || { cp -f '%(_NetEvolveConfigFile.FullPath)' '%(_NetEvolveConfigFile.Destination).$$.tmp' &amp;&amp; mv -f '%(_NetEvolveConfigFile.Destination).$$.tmp' '%(_NetEvolveConfigFile.Destination)' || rm -f '%(_NetEvolveConfigFile.Destination).$$.tmp'; } 2&gt;/dev/null; true&quot;"
-      ContinueOnError="true"
-      IgnoreExitCode="true"
-    />
+    <NetEvolveSyncConfigFiles Files="@(_NetEvolveConfigFile)" ContinueOnError="true" />
   </Target>
 </Project>
