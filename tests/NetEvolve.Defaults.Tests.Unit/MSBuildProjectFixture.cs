@@ -80,9 +80,10 @@ internal static class MSBuildProjectFixture
         var tempDirectory = new DirectoryInfo(
             Path.Combine(Path.GetTempPath(), "netevolve-defaults-tests-" + Guid.NewGuid().ToString("N"))
         );
-        tempDirectory.Create();
 
+        // The project name may contain a relative path, e.g. "inner/Foo", to place the project in a subdirectory.
         var projectPath = Path.Combine(tempDirectory.FullName, projectName + ".csproj");
+        _ = Directory.CreateDirectory(Path.GetDirectoryName(projectPath)!);
         File.WriteAllText(projectPath, BuildProjectContent(importPaths, preSetProperties));
 
         var effectiveGlobalProperties = BuildEffectiveGlobalProperties(globalProperties);

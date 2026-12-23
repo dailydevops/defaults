@@ -63,14 +63,23 @@
       </Code>
     </Task>
   </UsingTask>
-  <!-- Repository root: the solution directory, otherwise the folder of the nearest Directory.Packages.props. -->
+  <!--
+    Repository root: the solution directory, otherwise the nearest folder at or above the project that contains
+    Directory.Packages.props or .git, so the search never leaves the repository of the project. Empty if there is none.
+    GetDirectoryNameOfFileAbove only finds files: .git is a file in worktrees and submodules, a directory otherwise.
+    All candidates are ancestors of the same project, therefore the longest path is the nearest one.
+  -->
   <Target Name="_NetEvolveResolveConfigDir">
     <PropertyGroup>
       <ConfigDir>$(SolutionDir)</ConfigDir>
-      <ConfigDir Condition=" ('$(ConfigDir)' == '' or '$(ConfigDir)' == '*Undefined*') and '$(MSBuildProjectDirectory)' != ''"
-        >$([MSBuild]::GetDirectoryNameOfFileAbove($(MSBuildProjectDirectory), Directory.Packages.props))</ConfigDir>
-      <ConfigDir Condition=" ('$(ConfigDir)' == '' or '$(ConfigDir)' == '*Undefined*') and '$(ProjectDir)' != '' "
-        >$([MSBuild]::GetDirectoryNameOfFileAbove($(ProjectDir), Directory.Packages.props))</ConfigDir>
+      <ConfigDir Condition=" '$(ConfigDir)' == '*Undefined*' " />
+    </PropertyGroup>
+    <PropertyGroup Condition=" '$(ConfigDir)' == '' ">
+      <_NetEvolveGitDir>$([MSBuild]::GetDirectoryNameOfFileAbove($(MSBuildProjectDirectory), '.git/HEAD'))</_NetEvolveGitDir>
+      <_NetEvolveGitFileDir>$([MSBuild]::GetDirectoryNameOfFileAbove($(MSBuildProjectDirectory), '.git'))</_NetEvolveGitFileDir>
+      <ConfigDir>$([MSBuild]::GetDirectoryNameOfFileAbove($(MSBuildProjectDirectory), 'Directory.Packages.props'))</ConfigDir>
+      <ConfigDir Condition=" $(_NetEvolveGitDir.Length) &gt; $(ConfigDir.Length) ">$(_NetEvolveGitDir)</ConfigDir>
+      <ConfigDir Condition=" $(_NetEvolveGitFileDir.Length) &gt; $(ConfigDir.Length) ">$(_NetEvolveGitFileDir)</ConfigDir>
     </PropertyGroup>
   </Target>
   <!--
@@ -89,7 +98,8 @@
                 and (('$(IsCrossTargetingProject)' == 'true' and '$(IsCrossTargetingBuild)' == 'true')
                     or ('$(IsCrossTargetingProject)' == 'false' and '$(IsCrossTargetingBuild)' != 'true')) "
   >
-    <ItemGroup>
+    <!-- The condition of the target is evaluated before DependsOnTargets, so ConfigDir is checked here. -->
+    <ItemGroup Condition=" '$(ConfigDir)' != '' ">
       <_NetEvolveConfigFile Include="$(MSBuildThisFileDirectory)..\configurations\template.editorconfig" Destination="$([MSBuild]::NormalizePath('$(ConfigDir)', '.editorconfig'))" />
       <_NetEvolveConfigFile Include="$(MSBuildThisFileDirectory)..\configurations\template.csharpierrc.yaml" Destination="$([MSBuild]::NormalizePath('$(ConfigDir)', '.csharpierrc.yaml'))" />
       <_NetEvolveConfigFile Include="$(MSBuildThisFileDirectory)..\configurations\template.csharpierignore" Destination="$([MSBuild]::NormalizePath('$(ConfigDir)', '.csharpierignore'))" />
@@ -97,6 +107,6 @@
       <_NetEvolveConfigFile Include="$(MSBuildThisFileDirectory)..\configurations\template.gitattributes" Destination="$([MSBuild]::NormalizePath('$(ConfigDir)', '.gitattributes'))" />
     </ItemGroup>
 
-    <NetEvolveSyncConfigFiles Files="@(_NetEvolveConfigFile)" ContinueOnError="true" />
+    <NetEvolveSyncConfigFiles Condition=" '$(ConfigDir)' != '' " Files="@(_NetEvolveConfigFile)" ContinueOnError="true" />
   </Target>
 </Project>
