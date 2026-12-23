@@ -252,6 +252,45 @@ internal class SupportGeneralTests
     }
 
     [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task ErrorLog_NotPreSet_ContainsTargetFrameworkAndConfiguration(bool isMultiTargeting)
+    {
+        // The inner build of a multi-target project receives TargetFramework as a global property. A single-target
+        // project sets it in its own body, which is evaluated after the props and before the targets file.
+        var properties = new Dictionary<string, string>
+        {
+            ["TargetFramework"] = "net10.0",
+            ["Configuration"] = "Debug",
+        };
+
+        using var evaluated = MSBuildProjectFixture.Evaluate(
+            "Foo",
+            [TargetsFile],
+            globalProperties: isMultiTargeting ? properties : null,
+            preSetProperties: isMultiTargeting ? null : properties
+        );
+
+        _ = await Assert
+            .That(evaluated.GetProperty("ErrorLog"))
+            .IsEqualTo("diagnostics-Foo-net10.0-Debug.sarif,version=2.1");
+    }
+
+    [Test]
+    public async Task ErrorLog_UserPreSetValue_IsPreserved()
+    {
+        var preSetProperties = new Dictionary<string, string> { ["ErrorLog"] = "custom-diagnostics.sarif" };
+
+        using var evaluated = MSBuildProjectFixture.Evaluate(
+            "Foo",
+            [PropsFile, TargetsFile],
+            preSetProperties: preSetProperties
+        );
+
+        _ = await Assert.That(evaluated.GetProperty("ErrorLog")).IsEqualTo("custom-diagnostics.sarif");
+    }
+
+    [Test]
     public async Task IsPackableAndIsTestProject_NonTestable_NonXample_LeavesIsPackableToSdk()
     {
         // SupportGeneral.targets tests IsTestableProject/IsXampleProject with an exact '== false' comparison

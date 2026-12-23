@@ -20,6 +20,10 @@
   <PropertyGroup Label="NoWarn for unsupported TargetFramework" Condition=" '$(TargetFramework)' != '' ">
     <NoWarn Condition=" $([MSBuild]::IsTargetFrameworkCompatible($(TargetFramework), 'net5.0')) == 'false' ">$(NoWarn);CA1062;</NoWarn>
   </PropertyGroup>
+  <!-- TargetFramework and Configuration are not yet set in the props file, so the name must be composed here. -->
+  <PropertyGroup Label="Diagnostic Output">
+    <ErrorLog Condition=" '$(ErrorLog)' == '' ">diagnostics-$(MSBuildProjectName)-$(TargetFramework)-$(Configuration).sarif,version=2.1</ErrorLog>
+  </PropertyGroup>
   <ItemGroup>
     <None Remove="$(MSBuildProjectDirectory)/*.sarif" />
     <None Remove="$(MSBuildProjectDirectory)/**/*.sarif" />
