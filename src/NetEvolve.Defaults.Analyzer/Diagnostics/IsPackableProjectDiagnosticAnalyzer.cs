@@ -88,11 +88,11 @@ internal sealed class IsPackableProjectDiagnosticAnalyzer : DiagnosticAnalyzer
 
             AnalyzeIsKeySet(ctx, options, _ruleNED0001, "build_property.packageid");
             AnalyzeIsKeySet(ctx, options, _ruleNED0002, "build_property.title");
-            // NuGet packs 'PackageDescription' and uses 'Description' only as its fallback. The flag is computed in
+            // NuGet packs 'PackageDescription' and uses 'Description' only as its fallback. Both flags are computed in
             // NetEvolve.Defaults.Analyzer.targets, because the raw text must not reach the analyzer configuration.
             if (!IsTrue(options, "build_property._netevolvehaspackagedescription"))
             {
-                AnalyzeIsKeySet(ctx, options, _ruleNED0003, "build_property.description");
+                AnalyzeIsKeySet(ctx, options, _ruleNED0003, "build_property._netevolvehasdescription");
             }
             AnalyzeIsKeySet(ctx, options, _ruleNED0004, "build_property.packagetags");
             AnalyzeIsKeySet(ctx, options, _ruleNED0005, "build_property.packageprojecturl");

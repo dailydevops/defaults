@@ -17,7 +17,7 @@ public class IsPackableProjectDiagnosticAnalyzerTests
             ["build_property.assemblyname"] = "Some.Assembly.Name",
             ["build_property.packageid"] = "Some.Package.Id",
             ["build_property.title"] = "Some Title",
-            ["build_property.description"] = "Some Description",
+            ["build_property._netevolvehasdescription"] = "true",
             ["build_property.packagetags"] = "tag1;tag2",
             ["build_property.packageprojecturl"] = "https://example.com/project",
             ["build_property.repositoryurl"] = "https://example.com/repo",
@@ -83,7 +83,7 @@ public class IsPackableProjectDiagnosticAnalyzerTests
     [Test]
     [Arguments("build_property.packageid", "NED0001")]
     [Arguments("build_property.title", "NED0002")]
-    [Arguments("build_property.description", "NED0003")]
+    [Arguments("build_property._netevolvehasdescription", "NED0003")]
     [Arguments("build_property.packagetags", "NED0004")]
     [Arguments("build_property.packageprojecturl", "NED0005")]
     [Arguments("build_property.repositoryurl", "NED0006")]
@@ -105,7 +105,7 @@ public class IsPackableProjectDiagnosticAnalyzerTests
     [Test]
     [Arguments("build_property.packageid", "NED0001")]
     [Arguments("build_property.title", "NED0002")]
-    [Arguments("build_property.description", "NED0003")]
+    [Arguments("build_property._netevolvehasdescription", "NED0003")]
     [Arguments("build_property.packagetags", "NED0004")]
     [Arguments("build_property.packageprojecturl", "NED0005")]
     [Arguments("build_property.repositoryurl", "NED0006")]
@@ -192,7 +192,7 @@ public class IsPackableProjectDiagnosticAnalyzerTests
     public async Task Analyze_DescriptionMissing_PackageDescriptionSet_NoDiagnostics()
     {
         var options = CreateValidOptions();
-        _ = options.Remove("build_property.description");
+        _ = options.Remove("build_property._netevolvehasdescription");
         options["build_property._netevolvehaspackagedescription"] = "true";
 
         var diagnostics = await AnalyzerTestHelper
@@ -208,7 +208,7 @@ public class IsPackableProjectDiagnosticAnalyzerTests
     public async Task Analyze_DescriptionMissing_PackageDescriptionNotSet_FiresNed0003(string flag)
     {
         var options = CreateValidOptions();
-        _ = options.Remove("build_property.description");
+        _ = options.Remove("build_property._netevolvehasdescription");
         options["build_property._netevolvehaspackagedescription"] = flag;
 
         var diagnostics = await AnalyzerTestHelper
