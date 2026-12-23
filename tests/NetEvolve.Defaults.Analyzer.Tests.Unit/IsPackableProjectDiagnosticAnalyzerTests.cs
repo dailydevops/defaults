@@ -14,6 +14,7 @@ public class IsPackableProjectDiagnosticAnalyzerTests
         new(StringComparer.Ordinal)
         {
             ["build_property.ispackable"] = "true",
+            ["build_property.assemblyname"] = "Some.Assembly.Name",
             ["build_property.packageid"] = "Some.Package.Id",
             ["build_property.title"] = "Some Title",
             ["build_property.description"] = "Some Description",
@@ -155,6 +156,36 @@ public class IsPackableProjectDiagnosticAnalyzerTests
 
         await Assert.That(diagnostics.Length).IsEqualTo(1);
         await Assert.That(diagnostics[0].Id).IsEqualTo("NED0006");
+    }
+
+    [Test]
+    public async Task Analyze_SdkDefaultMetadata_FiresOnlyNed0007()
+    {
+        // The .NET SDK sets PackageId and Authors to AssemblyName, and Company to Authors.
+        var options = CreateValidOptions();
+        options["build_property.packageid"] = "Some.Assembly.Name";
+        options["build_property.authors"] = "Some.Assembly.Name";
+        options["build_property.company"] = "Some.Assembly.Name";
+
+        var diagnostics = await AnalyzerTestHelper
+            .GetDiagnosticsAsync(new IsPackableProjectDiagnosticAnalyzer(), options)
+            .ConfigureAwait(false);
+
+        await Assert.That(diagnostics.Length).IsEqualTo(1);
+        await Assert.That(diagnostics[0].Id).IsEqualTo("NED0007");
+    }
+
+    [Test]
+    public async Task Analyze_AssemblyNameMissing_NoDiagnostics()
+    {
+        var options = CreateValidOptions();
+        _ = options.Remove("build_property.assemblyname");
+
+        var diagnostics = await AnalyzerTestHelper
+            .GetDiagnosticsAsync(new IsPackableProjectDiagnosticAnalyzer(), options)
+            .ConfigureAwait(false);
+
+        await Assert.That(diagnostics).IsEmpty();
     }
 
     [Test]

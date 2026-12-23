@@ -11,6 +11,8 @@
     <CompilerVisibleProperty Include="PublishRepositoryUrl" />
     <CompilerVisibleProperty Include="Company" />
     <CompilerVisibleProperty Include="Authors" />
+    <!-- The .NET SDK defaults Authors to AssemblyName, NED0007 compares both values -->
+    <CompilerVisibleProperty Include="AssemblyName" />
     <!-- NetEvolve specific properties -->
     <CompilerVisibleProperty Include="CopyrightYearStart" />
     <CompilerVisibleProperty Include="DirEngineering" />
