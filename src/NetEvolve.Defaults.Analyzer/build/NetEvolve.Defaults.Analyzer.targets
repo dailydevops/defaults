@@ -3,15 +3,9 @@
     <!-- Define the properties that are visible to the compiler. In this case general properties that are used in the project -->
     <CompilerVisibleProperty Include="IsPackable" />
     <CompilerVisibleProperty Include="PackageId" />
-    <CompilerVisibleProperty Include="Title" />
-    <CompilerVisibleProperty Include="PackageTags" />
     <CompilerVisibleProperty Include="PackageProjectUrl" />
     <CompilerVisibleProperty Include="RepositoryUrl" />
     <CompilerVisibleProperty Include="PublishRepositoryUrl" />
-    <CompilerVisibleProperty Include="Company" />
-    <CompilerVisibleProperty Include="Authors" />
-    <!-- The .NET SDK defaults Authors to AssemblyName, NED0007 compares both values -->
-    <CompilerVisibleProperty Include="AssemblyName" />
     <!-- NetEvolve specific properties -->
     <CompilerVisibleProperty Include="CopyrightYearStart" />
     <CompilerVisibleProperty Include="DirEngineering" />
@@ -19,10 +13,16 @@
     <!-- Computed by _NetEvolveDefaultsAnalyzerComputeFlags -->
     <CompilerVisibleProperty Include="_NetEvolveHasDescription" />
     <CompilerVisibleProperty Include="_NetEvolveHasPackageDescription" />
+    <CompilerVisibleProperty Include="_NetEvolveHasTitle" />
+    <CompilerVisibleProperty Include="_NetEvolveHasPackageTags" />
+    <CompilerVisibleProperty Include="_NetEvolveHasCompany" />
+    <CompilerVisibleProperty Include="_NetEvolveHasAuthors" />
   </ItemGroup>
   <!--
     The generated global analyzer config holds one "key = value" pair per line and does not escape values. Free text
-    can contain line breaks and would inject sections or settings, so only flags are passed to the analyzer.
+    can contain line breaks and would inject sections or settings, and values starting with ; or # are treated as
+    comments. Therefore only flags are passed to the analyzer.
+    The .NET SDK defaults Authors to AssemblyName, so an equal value means that no author is configured.
     'Package Description' is the placeholder that the NuGet pack targets assign when no description is configured.
   -->
   <Target Name="_NetEvolveDefaultsAnalyzerComputeFlags" BeforeTargets="GenerateMSBuildEditorConfigFileShouldRun">
@@ -30,6 +30,10 @@
       <_NetEvolveHasDescription Condition=" '$(Description.Trim())' != '' ">true</_NetEvolveHasDescription>
       <_NetEvolveHasPackageDescription>false</_NetEvolveHasPackageDescription>
       <_NetEvolveHasPackageDescription Condition=" '$(PackageDescription.Trim())' != '' and '$(PackageDescription.Trim())' != 'Package Description' ">true</_NetEvolveHasPackageDescription>
+      <_NetEvolveHasTitle Condition=" '$(Title.Trim())' != '' ">true</_NetEvolveHasTitle>
+      <_NetEvolveHasPackageTags Condition=" '$(PackageTags.Trim())' != '' ">true</_NetEvolveHasPackageTags>
+      <_NetEvolveHasCompany Condition=" '$(Company.Trim())' != '' ">true</_NetEvolveHasCompany>
+      <_NetEvolveHasAuthors Condition=" '$(Authors.Trim())' != '' and '$(Authors.Trim())' != '$(AssemblyName)' ">true</_NetEvolveHasAuthors>
     </PropertyGroup>
   </Target>
 </Project>

@@ -44,21 +44,6 @@ internal class AggregateWiringTests
     }
 
     [Test]
-    public async Task AnalyzerTargets_ExposeAuthorsAndAssemblyNameToCompiler()
-    {
-        var analyzerTargets = MSBuildProjectFixture.InBuild(
-            "../../NetEvolve.Defaults.Analyzer/build/NetEvolve.Defaults.Analyzer.targets"
-        );
-
-        using var evaluated = MSBuildProjectFixture.Evaluate("Foo", [analyzerTargets]);
-
-        // NED0007 compares both values, because the .NET SDK defaults Authors to AssemblyName.
-        var visibleProperties = evaluated.GetItemIncludes("CompilerVisibleProperty");
-        await Assert.That(visibleProperties).Contains("Authors");
-        await Assert.That(visibleProperties).Contains("AssemblyName");
-    }
-
-    [Test]
     [Arguments("Foo.Tests")]
     [Arguments("Foo.Tests.Unit")]
     public async Task TestProject_EndToEnd_IsNotPackableAndIsATestProject(string projectName)

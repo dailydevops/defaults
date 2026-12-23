@@ -14,15 +14,14 @@ public class IsPackableProjectDiagnosticAnalyzerTests
         new(StringComparer.Ordinal)
         {
             ["build_property.ispackable"] = "true",
-            ["build_property.assemblyname"] = "Some.Assembly.Name",
             ["build_property.packageid"] = "Some.Package.Id",
-            ["build_property.title"] = "Some Title",
+            ["build_property._netevolvehastitle"] = "true",
             ["build_property._netevolvehasdescription"] = "true",
-            ["build_property.packagetags"] = "tag1;tag2",
+            ["build_property._netevolvehaspackagetags"] = "true",
             ["build_property.packageprojecturl"] = "https://example.com/project",
             ["build_property.repositoryurl"] = "https://example.com/repo",
-            ["build_property.authors"] = "Some Author",
-            ["build_property.company"] = "Some Company",
+            ["build_property._netevolvehasauthors"] = "true",
+            ["build_property._netevolvehascompany"] = "true",
             ["build_property.copyrightyearstart"] = "2024",
         };
 
@@ -82,13 +81,13 @@ public class IsPackableProjectDiagnosticAnalyzerTests
 
     [Test]
     [Arguments("build_property.packageid", "NED0001")]
-    [Arguments("build_property.title", "NED0002")]
+    [Arguments("build_property._netevolvehastitle", "NED0002")]
     [Arguments("build_property._netevolvehasdescription", "NED0003")]
-    [Arguments("build_property.packagetags", "NED0004")]
+    [Arguments("build_property._netevolvehaspackagetags", "NED0004")]
     [Arguments("build_property.packageprojecturl", "NED0005")]
     [Arguments("build_property.repositoryurl", "NED0006")]
-    [Arguments("build_property.authors", "NED0007")]
-    [Arguments("build_property.company", "NED0008")]
+    [Arguments("build_property._netevolvehasauthors", "NED0007")]
+    [Arguments("build_property._netevolvehascompany", "NED0008")]
     public async Task Analyze_SingleKeyMissing_FiresExpectedDiagnostic(string key, string expectedId)
     {
         var options = CreateValidOptions();
@@ -104,13 +103,13 @@ public class IsPackableProjectDiagnosticAnalyzerTests
 
     [Test]
     [Arguments("build_property.packageid", "NED0001")]
-    [Arguments("build_property.title", "NED0002")]
+    [Arguments("build_property._netevolvehastitle", "NED0002")]
     [Arguments("build_property._netevolvehasdescription", "NED0003")]
-    [Arguments("build_property.packagetags", "NED0004")]
+    [Arguments("build_property._netevolvehaspackagetags", "NED0004")]
     [Arguments("build_property.packageprojecturl", "NED0005")]
     [Arguments("build_property.repositoryurl", "NED0006")]
-    [Arguments("build_property.authors", "NED0007")]
-    [Arguments("build_property.company", "NED0008")]
+    [Arguments("build_property._netevolvehasauthors", "NED0007")]
+    [Arguments("build_property._netevolvehascompany", "NED0008")]
     public async Task Analyze_SingleKeyWhitespaceOnly_FiresExpectedDiagnostic(string key, string expectedId)
     {
         var options = CreateValidOptions();
@@ -156,36 +155,6 @@ public class IsPackableProjectDiagnosticAnalyzerTests
 
         await Assert.That(diagnostics.Length).IsEqualTo(1);
         await Assert.That(diagnostics[0].Id).IsEqualTo("NED0006");
-    }
-
-    [Test]
-    public async Task Analyze_SdkDefaultMetadata_FiresOnlyNed0007()
-    {
-        // The .NET SDK sets PackageId and Authors to AssemblyName, and Company to Authors.
-        var options = CreateValidOptions();
-        options["build_property.packageid"] = "Some.Assembly.Name";
-        options["build_property.authors"] = "Some.Assembly.Name";
-        options["build_property.company"] = "Some.Assembly.Name";
-
-        var diagnostics = await AnalyzerTestHelper
-            .GetDiagnosticsAsync(new IsPackableProjectDiagnosticAnalyzer(), options)
-            .ConfigureAwait(false);
-
-        await Assert.That(diagnostics.Length).IsEqualTo(1);
-        await Assert.That(diagnostics[0].Id).IsEqualTo("NED0007");
-    }
-
-    [Test]
-    public async Task Analyze_AssemblyNameMissing_NoDiagnostics()
-    {
-        var options = CreateValidOptions();
-        _ = options.Remove("build_property.assemblyname");
-
-        var diagnostics = await AnalyzerTestHelper
-            .GetDiagnosticsAsync(new IsPackableProjectDiagnosticAnalyzer(), options)
-            .ConfigureAwait(false);
-
-        await Assert.That(diagnostics).IsEmpty();
     }
 
     [Test]
@@ -333,7 +302,7 @@ public class IsPackableProjectDiagnosticAnalyzerTests
     {
         var options = CreateValidOptions();
         _ = options.Remove("build_property.packageid");
-        _ = options.Remove("build_property.title");
+        _ = options.Remove("build_property._netevolvehastitle");
 
         var diagnostics = await AnalyzerTestHelper
             .GetDiagnosticsAsync(new IsPackableProjectDiagnosticAnalyzer(), options)
