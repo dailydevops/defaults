@@ -44,15 +44,36 @@ internal class AggregateWiringTests
     }
 
     [Test]
-    public async Task TestProject_EndToEnd_IsNotPackableAndIsATestProject()
+    [Arguments("Foo.Tests")]
+    [Arguments("Foo.Tests.Unit")]
+    public async Task TestProject_EndToEnd_IsNotPackableAndIsATestProject(string projectName)
     {
-        using var evaluated = MSBuildProjectFixture.Evaluate("Foo.Tests.Unit", [BuildProps, BuildTargets]);
+        using var evaluated = MSBuildProjectFixture.Evaluate(projectName, [BuildProps, BuildTargets]);
 
         await Assert.That(evaluated.GetProperty("IsTestableProject")).IsEqualTo("true");
         await Assert.That(evaluated.GetProperty("IsPackable")).IsEqualTo("false");
         await Assert.That(evaluated.GetProperty("IsTestProject")).IsEqualTo("true");
         await Assert.That(evaluated.GetProperty("NoWarn")).Contains("CS8604");
         await Assert.That(evaluated.GetProperty("PackageId")).IsEqualTo("");
+    }
+
+    [Test]
+    [Arguments("Foo", "true")]
+    [Arguments("FooTests", "true")]
+    [Arguments("Xample.Foo", "true")]
+    [Arguments("Foo.Tests", "false")]
+    [Arguments("Foo.Tests.Unit", "false")]
+    public async Task ExplicitIsTestProject_EndToEnd_IsNeverOverwritten(string projectName, string isTestProject)
+    {
+        var preSetProperties = new Dictionary<string, string> { ["IsTestProject"] = isTestProject };
+
+        using var evaluated = MSBuildProjectFixture.Evaluate(
+            projectName,
+            [BuildProps, BuildTargets],
+            preSetProperties: preSetProperties
+        );
+
+        await Assert.That(evaluated.GetProperty("IsTestProject")).IsEqualTo(isTestProject);
     }
 
     [Test]

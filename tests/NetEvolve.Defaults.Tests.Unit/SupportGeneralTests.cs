@@ -12,6 +12,7 @@ internal class SupportGeneralTests
     );
 
     [Test]
+    [Arguments("Foo.Tests", true)]
     [Arguments("Foo.Tests.Unit", true)]
     [Arguments("Foo.Tests.Integration", true)]
     [Arguments("NetEvolve.Defaults.Tests.Architecture", true)]
@@ -44,6 +45,7 @@ internal class SupportGeneralTests
     [Arguments("Foo.Tools", false)]
     [Arguments("FooTools.Bar", false)]
     [Arguments("Foo", false)]
+    [Arguments("Foo.Tools.Tests", false)]
     [Arguments("Foo.Tools.Tests.Unit", false)]
     [Arguments("Foo.Tools.Xample", false)]
     public async Task IsToolProject_DerivedFromProjectName(string projectName, bool expected)

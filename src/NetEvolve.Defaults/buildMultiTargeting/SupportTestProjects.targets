@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <IsTestProject>true</IsTestProject>
+    <IsTestProject Condition=" '$(IsTestProject)' == '' ">true</IsTestProject>
     <IsPublishable>false</IsPublishable>
     <IsPackable>false</IsPackable>
   </PropertyGroup>

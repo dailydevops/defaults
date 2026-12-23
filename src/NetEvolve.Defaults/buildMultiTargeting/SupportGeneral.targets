@@ -5,11 +5,11 @@
     <InternalsVisibleTo Include="$(MSBuildProjectName).Tests.Integration" />
   </ItemGroup>
   <PropertyGroup Condition=" '$(IsTestableProject)' == 'false' and '$(IsXampleProject)' == 'false' ">
-    <IsTestProject>false</IsTestProject>
+    <IsTestProject Condition=" '$(IsTestProject)' == '' ">false</IsTestProject>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(IsXampleProject)' == 'true' ">
     <IsPackable>false</IsPackable>
-    <IsTestProject>false</IsTestProject>
+    <IsTestProject Condition=" '$(IsTestProject)' == '' and '$(IsTestableProject)' != 'true' ">false</IsTestProject>
     <WarnOnPackingNonPackableProject>false</WarnOnPackingNonPackableProject>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(IsToolProject)' == 'true' and '$(IsTestableProject)' == 'false' and '$(IsXampleProject)' == 'false' and '$(PackAsTool)' != 'true' ">
