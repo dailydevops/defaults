@@ -15,10 +15,17 @@ internal class SupportCSharpierTests
     );
 
     [Test]
-    [Arguments("true", "", 1)]
-    [Arguments("true", "true", 0)]
-    [Arguments("", "", 0)]
-    public async Task BuildOfTwoProjects_RunsCSharpierExpectedTimes(string optIn, string bypass, int expectedRuns)
+    [Arguments("true", "", "", 1)]
+    [Arguments("true", "", "Platform=x64", 1)]
+    [Arguments("true", "", "Configuration=Release", 1)]
+    [Arguments("true", "true", "", 0)]
+    [Arguments("", "", "", 0)]
+    public async Task BuildOfTwoProjects_RunsCSharpierExpectedTimes(
+        string optIn,
+        string bypass,
+        string secondProjectProperties,
+        int expectedRuns
+    )
     {
         using var evaluated = MSBuildProjectFixture.Evaluate("Foo", []);
         var directory = evaluated.Directory;
@@ -30,7 +37,10 @@ internal class SupportCSharpierTests
             .ConfigureAwait(false);
         await WriteProjectAsync(directory, "B", Path.Combine(directory, "x", "..", "tool.dll"), host, optIn, bypass)
             .ConfigureAwait(false);
-        using var parent = MSBuildProjectFixture.Evaluate("Parent", [await WriteParentAsync(directory)]);
+        using var parent = MSBuildProjectFixture.Evaluate(
+            "Parent",
+            [await WriteParentAsync(directory, secondProjectProperties)]
+        );
 
         var success = parent.BuildTarget("BuildAll");
 
@@ -83,7 +93,7 @@ internal class SupportCSharpierTests
             """
         );
 
-    private static async Task<string> WriteParentAsync(string directory)
+    private static async Task<string> WriteParentAsync(string directory, string secondProjectProperties)
     {
         var path = Path.Combine(directory, "parent.targets");
         await File.WriteAllTextAsync(
@@ -91,10 +101,15 @@ internal class SupportCSharpierTests
                 """
                 <Project>
                   <Target Name="BuildAll">
-                    <MSBuild Projects="$(Children)A.proj;$(Children)B.proj" Targets="BeforeBuild" />
+                    <MSBuild Projects="$(Children)A.proj" Targets="BeforeBuild" />
+                    <MSBuild Projects="$(Children)B.proj" Targets="BeforeBuild" Properties="$(SecondProperties)" />
                   </Target>
                 </Project>
-                """.Replace("$(Children)", directory + Path.DirectorySeparatorChar, StringComparison.Ordinal)
+                """.Replace("$(Children)", directory + Path.DirectorySeparatorChar, StringComparison.Ordinal).Replace(
+                    "$(SecondProperties)",
+                    secondProjectProperties,
+                    StringComparison.Ordinal
+                )
             )
             .ConfigureAwait(false);
         return path;

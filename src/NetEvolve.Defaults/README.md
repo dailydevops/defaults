@@ -437,7 +437,7 @@ Set the property in `Directory.Build.props`. The package then disables the per-p
 
 * The run covers every file below the repository root, including files outside of project folders, such as `Directory.Build.props`. A `check` can therefore report files that were not checked before.
 * Building a single project also processes the whole repository.
-* Projects with different `CSharpier_Check`, `CSharpier_LogLevel` or `CSharpier_UnformattedAsWarnings` values cause one run per distinct combination.
+* Projects with different `CSharpier_Check`, `CSharpier_LogLevel` or `CSharpier_UnformattedAsWarnings` values cause one run per distinct combination. `CSharpier.MSBuild` enables `CSharpier_Check` by default for `Release`, so set it explicitly if a build mixes configurations.
 * `CSharpier_Bypass` set to `true` still skips CSharpier. Setting it in a single project does not exclude that project's files from the shared run; use `.csharpierignore` for that.
 * `CSharpier.MSBuild` logs `CSharpier bypassed because CSharpier_Bypass is set to 'true'` for each project. This message is expected.
 

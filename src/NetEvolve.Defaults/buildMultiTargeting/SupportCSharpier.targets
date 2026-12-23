@@ -28,7 +28,7 @@
       Projects="$(MSBuildThisFileDirectory)SupportCSharpier.proj"
       Targets="Run"
       Properties="CSharpierRoot=$([MSBuild]::Escape('$(_NetEvolveCSharpierRoot)'));CSharpierHost=$(CSharpier_dotnet_Path);CSharpierTool=$([System.IO.Path]::GetFullPath('$(CSharpierDllPath)'));CSharpierCommand=$(CSharpierCommand);CSharpierArgs=$([MSBuild]::Escape('$(CSharpierArgs)'))"
-      RemoveProperties="TargetFramework;RuntimeIdentifier;SelfContained"
+      RemoveProperties="TargetFramework;RuntimeIdentifier;SelfContained;Configuration;Platform"
     />
   </Target>
 </Project>
