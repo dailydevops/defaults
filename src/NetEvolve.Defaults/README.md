@@ -460,7 +460,7 @@ NetEvolve.Defaults ships templates for the following repository configuration fi
 | `.gitignore`        | Files and folders excluded from Git                                                                           |
 | `.gitattributes`    | Git line-ending and diff settings                                                                             |
 
-Before each build of each project, these files are synchronized into the repository root: the solution directory when building a solution, otherwise the folder of the nearest `Directory.Packages.props` above the project. A file is only written when its content differs from the template, and then atomically (via a temporary file that is renamed over the destination), so projects building in parallel never read a truncated file. Every created or replaced file is logged with its path at normal verbosity.
+Before each build of each project, these files are synchronized into the repository root: the solution directory when building a solution, otherwise the nearest folder at or above the project that contains `Directory.Packages.props` or `.git`. If there is no such folder, nothing is written. A file is only written when its content differs from the template, and then atomically (via a temporary file that is renamed over the destination), so projects building in parallel never read a truncated file. Every created or replaced file is logged with its path at normal verbosity.
 
 The `.gitignore` is only created when it is missing. An existing `.gitignore` is never changed, so later template updates have to be merged manually.
 

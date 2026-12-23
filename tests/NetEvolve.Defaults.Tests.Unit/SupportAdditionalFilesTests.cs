@@ -62,6 +62,72 @@ internal class SupportAdditionalFilesTests
     }
 
     [Test]
+    [Arguments(null)]
+    [Arguments("*Undefined*")]
+    public async Task UpdateEditorConfig_RepositoryRootNotFound_WritesNothing(string? solutionDir)
+    {
+        var globalProperties = new Dictionary<string, string>();
+        if (solutionDir is not null)
+        {
+            globalProperties["SolutionDir"] = solutionDir;
+        }
+
+        using var evaluated = MSBuildProjectFixture.Evaluate("Foo", [TargetsFile], globalProperties);
+
+        var success = evaluated.BuildTarget("UpdateEditorConfig");
+
+        using (Assert.Multiple())
+        {
+            _ = await Assert.That(success).IsTrue();
+            _ = await Assert
+                .That(Directory.GetFiles(evaluated.Directory))
+                .IsEquivalentTo([Path.Combine(evaluated.Directory, "Foo.csproj")]);
+        }
+    }
+
+    [Test]
+    [Arguments(".git")]
+    [Arguments(".git/HEAD")]
+    public async Task UpdateEditorConfig_NestedRepository_WritesToInnerRepositoryOnly(string gitFile)
+    {
+        using var evaluated = MSBuildProjectFixture.Evaluate("inner/src/Foo", [TargetsFile]);
+        var inner = Path.Combine(evaluated.Directory, "inner");
+        await File.WriteAllTextAsync(Path.Combine(evaluated.Directory, "Directory.Packages.props"), "<Project />")
+            .ConfigureAwait(false);
+        await CreateGitAsync(evaluated.Directory, ".git/HEAD").ConfigureAwait(false);
+        await CreateGitAsync(inner, gitFile).ConfigureAwait(false);
+
+        var success = evaluated.BuildTarget("UpdateEditorConfig");
+
+        using (Assert.Multiple())
+        {
+            _ = await Assert.That(success).IsTrue();
+            _ = await Assert.That(File.Exists(Path.Combine(inner, ".editorconfig"))).IsTrue();
+            _ = await Assert.That(File.Exists(Path.Combine(inner, "src", ".editorconfig"))).IsFalse();
+            _ = await Assert.That(File.Exists(Path.Combine(evaluated.Directory, ".editorconfig"))).IsFalse();
+        }
+    }
+
+    [Test]
+    public async Task UpdateEditorConfig_DirectoryPackagesPropsBelowGit_WritesNextToDirectoryPackagesProps()
+    {
+        using var evaluated = MSBuildProjectFixture.Evaluate("inner/src/Foo", [TargetsFile]);
+        var inner = Path.Combine(evaluated.Directory, "inner");
+        await File.WriteAllTextAsync(Path.Combine(inner, "Directory.Packages.props"), "<Project />")
+            .ConfigureAwait(false);
+        await CreateGitAsync(evaluated.Directory, ".git/HEAD").ConfigureAwait(false);
+
+        var success = evaluated.BuildTarget("UpdateEditorConfig");
+
+        using (Assert.Multiple())
+        {
+            _ = await Assert.That(success).IsTrue();
+            _ = await Assert.That(File.Exists(Path.Combine(inner, ".editorconfig"))).IsTrue();
+            _ = await Assert.That(File.Exists(Path.Combine(evaluated.Directory, ".editorconfig"))).IsFalse();
+        }
+    }
+
+    [Test]
     public async Task TargetFrameworksSet_CrossTargetingInnerBuild_UpdateEditorConfig_DoesNotRun()
     {
         var globalProperties = new Dictionary<string, string>
@@ -207,5 +273,13 @@ internal class SupportAdditionalFilesTests
             _ = await Assert.That(success).IsTrue();
             _ = await Assert.That(File.Exists(Path.Combine(evaluated.Directory, ".editorconfig"))).IsFalse();
         }
+    }
+
+    // A repository has a .git directory, a worktree or submodule has a .git file.
+    private static async Task CreateGitAsync(string root, string gitFile)
+    {
+        var path = Path.Combine(root, gitFile);
+        _ = Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        await File.WriteAllTextAsync(path, string.Empty).ConfigureAwait(false);
     }
 }
