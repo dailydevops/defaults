@@ -30,16 +30,19 @@
             }
             try
             {
-                var needsCopy = !File.Exists(destination)
-                    || !File.ReadAllBytes(source).SequenceEqual(File.ReadAllBytes(destination));
+                var exists = File.Exists(destination);
+                var keepExisting = string.Equals(item.GetMetadata("KeepExisting"), "true", StringComparison.OrdinalIgnoreCase);
+                var needsCopy = !exists
+                    || (!keepExisting && !File.ReadAllBytes(source).SequenceEqual(File.ReadAllBytes(destination)));
                 if (needsCopy)
                 {
                     var temp = destination + "." + System.Diagnostics.Process.GetCurrentProcess().Id + ".tmp";
                     try
                     {
                         File.Copy(source, temp, true);
-                        if (File.Exists(destination)) { File.Replace(temp, destination, null); }
+                        if (exists) { File.Replace(temp, destination, null); }
                         else { File.Move(temp, destination); }
+                        Log.LogMessage(Microsoft.Build.Framework.MessageImportance.Normal, (exists ? "Replaced '" : "Created '") + destination + "' (NetEvolve.Defaults template).");
                     }
                     finally
                     {
@@ -75,6 +78,8 @@
     files (e.g. `csharpier check` reading .editorconfig). Therefore a file is only written when its content differs
     from the template, and then atomically: copied to a process-unique temporary file in the same directory and
     renamed over the destination. Readers never observe a truncated or partially written file.
+    Files marked with KeepExisting are only created when missing: replacing a customized .gitignore would drop
+    entries such as local secrets, which the next `git add` would then stage.
   -->
   <Target
     Name="UpdateEditorConfig"
@@ -88,7 +93,7 @@
       <_NetEvolveConfigFile Include="$(MSBuildThisFileDirectory)..\configurations\template.editorconfig" Destination="$([MSBuild]::NormalizePath('$(ConfigDir)', '.editorconfig'))" />
       <_NetEvolveConfigFile Include="$(MSBuildThisFileDirectory)..\configurations\template.csharpierrc.yaml" Destination="$([MSBuild]::NormalizePath('$(ConfigDir)', '.csharpierrc.yaml'))" />
       <_NetEvolveConfigFile Include="$(MSBuildThisFileDirectory)..\configurations\template.csharpierignore" Destination="$([MSBuild]::NormalizePath('$(ConfigDir)', '.csharpierignore'))" />
-      <_NetEvolveConfigFile Include="$(MSBuildThisFileDirectory)..\configurations\template.gitignore" Destination="$([MSBuild]::NormalizePath('$(ConfigDir)', '.gitignore'))" />
+      <_NetEvolveConfigFile Include="$(MSBuildThisFileDirectory)..\configurations\template.gitignore" Destination="$([MSBuild]::NormalizePath('$(ConfigDir)', '.gitignore'))" KeepExisting="true" />
       <_NetEvolveConfigFile Include="$(MSBuildThisFileDirectory)..\configurations\template.gitattributes" Destination="$([MSBuild]::NormalizePath('$(ConfigDir)', '.gitattributes'))" />
     </ItemGroup>
 
