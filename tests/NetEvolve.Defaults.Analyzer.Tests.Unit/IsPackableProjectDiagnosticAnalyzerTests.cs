@@ -189,6 +189,37 @@ public class IsPackableProjectDiagnosticAnalyzerTests
     }
 
     [Test]
+    public async Task Analyze_DescriptionMissing_PackageDescriptionSet_NoDiagnostics()
+    {
+        var options = CreateValidOptions();
+        _ = options.Remove("build_property.description");
+        options["build_property._netevolvehaspackagedescription"] = "true";
+
+        var diagnostics = await AnalyzerTestHelper
+            .GetDiagnosticsAsync(new IsPackableProjectDiagnosticAnalyzer(), options)
+            .ConfigureAwait(false);
+
+        await Assert.That(diagnostics).IsEmpty();
+    }
+
+    [Test]
+    [Arguments("false")]
+    [Arguments("")]
+    public async Task Analyze_DescriptionMissing_PackageDescriptionNotSet_FiresNed0003(string flag)
+    {
+        var options = CreateValidOptions();
+        _ = options.Remove("build_property.description");
+        options["build_property._netevolvehaspackagedescription"] = flag;
+
+        var diagnostics = await AnalyzerTestHelper
+            .GetDiagnosticsAsync(new IsPackableProjectDiagnosticAnalyzer(), options)
+            .ConfigureAwait(false);
+
+        await Assert.That(diagnostics.Length).IsEqualTo(1);
+        await Assert.That(diagnostics[0].Id).IsEqualTo("NED0003");
+    }
+
+    [Test]
     public async Task Analyze_CopyrightYearStart_Missing_FiresNed0009()
     {
         var options = CreateValidOptions();

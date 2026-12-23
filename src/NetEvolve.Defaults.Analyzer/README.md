@@ -65,7 +65,9 @@ To ensure optimal analyzer effectiveness for packable projects, configure your p
     <!-- Package Metadata -->
     <PackageId>Your.Package.Namespace</PackageId>
     <PackageVersion>1.0.0</PackageVersion>
+    <Title>Your Package Title</Title>
     <PackageDescription>Brief description of your package's purpose and functionality</PackageDescription>
+    <PackageTags>your;package;tags</PackageTags>
     <Authors>Your Name;Other Contributors</Authors>
     <RepositoryUrl>https://github.com/owner/repo</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
