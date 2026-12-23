@@ -183,6 +183,9 @@ When CI is detected, the following settings are automatically applied:
 | `RestorePackagesWithLockFile` | `false` | Allows dependency resolution flexibility in CI.    |
 | `TreatWarningsAsErrors`       | `true`  | All warnings must be resolved in CI builds.        |
 
+> [!NOTE]
+> `RestorePackagesWithLockFile` does not reach the restore, because NuGet evaluates projects for restore without the props and targets of referenced packages. If you set it to `true` in your project file or in `Directory.Build.props`, the restore uses the lock file in CI as well.
+
 **Manual Override:**
 
 ```xml
@@ -239,7 +242,28 @@ NetEvolve.Defaults includes comprehensive NuGet vulnerability scanning:
 | `NuGetAuditLevel`  | `low`                        | Minimum severity level: `low`, `moderate`, `high`, `critical`.                                                                     |
 | `WarningsAsErrors` | `NU1900-NU1904` (Release/CI) | Security warnings are treated as errors in Release and CI builds.                                                                  |
 
-**Custom configuration:**
+> [!IMPORTANT]
+> The audit runs during restore, and NuGet evaluates projects for restore without the props and targets of referenced packages. The defaults above therefore do not affect the audit; the defaults of the .NET SDK apply instead. For projects that only target frameworks below `net10.0`, including .NET Standard and .NET Framework, the SDK default for `NuGetAuditMode` is `direct`, so vulnerable transitive packages are **not** reported.
+
+To audit transitive packages for every target framework, set the properties in the `Directory.Build.props` of your repository:
+
+```xml
+<Project>
+  <PropertyGroup>
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+  </PropertyGroup>
+</Project>
+```
+
+The `WarningsAsErrors` default has the same limitation: `dotnet restore` reports findings as warnings only. Release builds still fail on them, because `TreatWarningsAsErrors` is active there; Debug builds in CI do not. To fail the restore itself, add this property to the same `PropertyGroup`:
+
+```xml
+<WarningsAsErrors>$(WarningsAsErrors);NU1900;NU1901;NU1902;NU1903;NU1904</WarningsAsErrors>
+```
+
+**Custom configuration (`Directory.Build.props` or project file):**
 
 ```xml
 <PropertyGroup>
