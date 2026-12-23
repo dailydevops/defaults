@@ -2,7 +2,10 @@ namespace NetEvolve.Defaults.Analyzer.Tests.Unit;
 
 using System;
 using System.Globalization;
+using System.IO;
+using System.Linq;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Diagnostics;
 
 internal class HelperTests
 {
@@ -83,6 +86,28 @@ internal class HelperTests
     }
 
     [Test]
+    public async Task SupportedDiagnostics_HelpLinkUri_PointsToExistingPage()
+    {
+        const string baseUri = "https://github.com/dailydevops/defaults/blob/main/";
+
+        var repoRoot = FindRepoRoot();
+        var descriptors = typeof(Helper)
+            .Assembly.GetTypes()
+            .Where(type => !type.IsAbstract && type.IsSubclassOf(typeof(DiagnosticAnalyzer)))
+            .SelectMany(type => ((DiagnosticAnalyzer)Activator.CreateInstance(type)!).SupportedDiagnostics)
+            .ToArray();
+        var idsWithoutPage = descriptors
+            .Where(descriptor =>
+                !descriptor.HelpLinkUri.StartsWith(baseUri, StringComparison.Ordinal)
+                || !File.Exists(Path.Combine(repoRoot, descriptor.HelpLinkUri[baseUri.Length..]))
+            )
+            .Select(descriptor => descriptor.Id);
+
+        await Assert.That(descriptors).IsNotEmpty();
+        await Assert.That(idsWithoutPage).IsEmpty();
+    }
+
+    [Test]
     [Arguments(RuleCategory.Design, (byte)0)]
     [Arguments(RuleCategory.Naming, (byte)1)]
     [Arguments(RuleCategory.Style, (byte)2)]
@@ -97,5 +122,17 @@ internal class HelperTests
     {
         await Assert.That(Enum.GetNames<RuleCategory>()).Count().IsEqualTo(6);
         await Assert.That(Enum.GetValues<RuleCategory>()).Count().IsEqualTo(6);
+    }
+
+    private static string FindRepoRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Defaults.slnx")))
+        {
+            directory = directory.Parent;
+        }
+
+        return directory?.FullName
+            ?? throw new InvalidOperationException("Could not locate repository root containing Defaults.slnx.");
     }
 }
