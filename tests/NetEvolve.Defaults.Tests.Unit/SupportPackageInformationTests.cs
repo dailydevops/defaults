@@ -1,6 +1,7 @@
 namespace NetEvolve.Defaults.Tests.Unit;
 
 using System.Collections.Generic;
+using System.IO;
 
 internal class SupportPackageInformationTests
 {
@@ -204,5 +205,30 @@ internal class SupportPackageInformationTests
         using var evaluated = MSBuildProjectFixture.Evaluate("Foo", [TargetsFile]);
 
         await Assert.That(evaluated.GetItemIncludes("None")).IsEmpty();
+        await Assert.That(evaluated.GetProperty("PackageReadmeFile")).IsEqualTo("");
+    }
+
+    [Test]
+    [Arguments("ProjectDir")]
+    [Arguments("SolutionDir")]
+    public async Task Targets_ReadmeOnDisk_SetsPackageReadmeFileAndPacksReadme(string directoryProperty)
+    {
+        var directory = Path.GetDirectoryName(MSBuildProjectFixture.BuildDirectory) + Path.DirectorySeparatorChar;
+        var globalProperties = new Dictionary<string, string> { [directoryProperty] = directory };
+
+        using var evaluated = MSBuildProjectFixture.Evaluate("Foo", [TargetsFile], globalProperties);
+
+        await Assert.That(evaluated.GetProperty("PackageReadmeFile")).IsEqualTo("README.md");
+        await Assert.That(evaluated.GetItemIncludes("None")).Contains(directory + "README.md");
+    }
+
+    [Test]
+    public async Task Targets_PackageReadmeFile_PreSetValue_IsPreserved()
+    {
+        var globalProperties = new Dictionary<string, string> { ["PackageReadmeFile"] = "docs.md" };
+
+        using var evaluated = MSBuildProjectFixture.Evaluate("Foo", [TargetsFile], globalProperties);
+
+        await Assert.That(evaluated.GetProperty("PackageReadmeFile")).IsEqualTo("docs.md");
     }
 }
