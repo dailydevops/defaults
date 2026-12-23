@@ -77,13 +77,25 @@ Projects containing `.Tools.` in their name (and that are neither test nor examp
 - `IsPublishable` stays `true`, so the project can still be published as an executable or container
 - `WarnOnPackingNonPackableProject` is set to `false`, so packing the whole solution produces no warning
 
-Projects with `PackAsTool` set to `true` (.NET tools distributed via NuGet) are always packed, regardless of `IsToolProject`.
+Projects with `PackAsTool` set to `true` (.NET tools distributed via NuGet) are not affected by these settings, regardless of `IsToolProject`.
 
 **Customization:**
 
 ```xml
 <PropertyGroup>
   <IsToolProject>true</IsToolProject>
+</PropertyGroup>
+```
+
+#### Regular Projects
+
+For all other projects, `IsPackable` is not changed. A value set in the project file is respected, otherwise the default of the used SDK applies: `true` for `Microsoft.NET.Sdk`, `false` for `Microsoft.NET.Sdk.Web` and `Microsoft.NET.Sdk.Worker`.
+
+**Customization:**
+
+```xml
+<PropertyGroup>
+  <IsPackable>false</IsPackable>
 </PropertyGroup>
 ```
 
