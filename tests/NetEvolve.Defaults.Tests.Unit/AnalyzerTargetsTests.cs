@@ -68,4 +68,67 @@ internal class AnalyzerTargetsTests
 
         _ = await Assert.That(flag).IsEqualTo("");
     }
+
+    [Test]
+    [MatrixDataSource]
+    public async Task ComputeFlags_FreeTextProperty_SetsFlagOnlyForConfiguredValue(
+        [Matrix("Title", "PackageTags", "Authors", "Company")] string property,
+        [Matrix(";analyzer", "#1 toolkit", "Some 'quoted' value", "   ", "")] string value
+    )
+    {
+        var properties = new Dictionary<string, string> { [property] = value };
+
+        using var evaluated = MSBuildProjectFixture.Evaluate(
+            "Foo",
+            [CompilerTargetsFile, TargetsFile],
+            preSetProperties: properties
+        );
+
+        var flag = evaluated.BuildTargetAndGetProperty(
+            "GenerateMSBuildEditorConfigFileShouldRun",
+            "_NetEvolveHas" + property
+        );
+
+        _ = await Assert.That(flag).IsEqualTo(string.IsNullOrWhiteSpace(value) ? "" : "true");
+    }
+
+    [Test]
+    [Arguments("Some.Assembly.Name", "")]
+    [Arguments("Some Author", "true")]
+    public async Task ComputeFlags_Authors_IgnoresSdkDefault(string authors, string expected)
+    {
+        // The .NET SDK sets Authors to AssemblyName when no author is configured.
+        var properties = new Dictionary<string, string>
+        {
+            ["AssemblyName"] = "Some.Assembly.Name",
+            ["Authors"] = authors,
+        };
+
+        using var evaluated = MSBuildProjectFixture.Evaluate("Foo", [TargetsFile], preSetProperties: properties);
+
+        var flag = evaluated.BuildTargetAndGetProperty(
+            "_NetEvolveDefaultsAnalyzerComputeFlags",
+            "_NetEvolveHasAuthors"
+        );
+
+        _ = await Assert.That(flag).IsEqualTo(expected);
+    }
+
+    [Test]
+    [Arguments("Title")]
+    [Arguments("PackageTags")]
+    [Arguments("Authors")]
+    [Arguments("Company")]
+    public async Task CompilerVisibleProperties_FreeTextProperty_ExposesFlagInsteadOfText(string property)
+    {
+        using var evaluated = MSBuildProjectFixture.Evaluate("Foo", [TargetsFile]);
+
+        var visibleProperties = evaluated.GetItemIncludes("CompilerVisibleProperty");
+
+        using (Assert.Multiple())
+        {
+            _ = await Assert.That(visibleProperties).Contains("_NetEvolveHas" + property);
+            _ = await Assert.That(visibleProperties).DoesNotContain(property);
+        }
+    }
 }

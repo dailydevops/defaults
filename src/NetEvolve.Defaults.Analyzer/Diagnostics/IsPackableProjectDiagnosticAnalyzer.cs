@@ -87,14 +87,14 @@ internal sealed class IsPackableProjectDiagnosticAnalyzer : DiagnosticAnalyzer
             }
 
             AnalyzeIsKeySet(ctx, options, _ruleNED0001, "build_property.packageid");
-            AnalyzeIsKeySet(ctx, options, _ruleNED0002, "build_property.title");
-            // NuGet packs 'PackageDescription' and uses 'Description' only as its fallback. Both flags are computed in
+            AnalyzeIsKeySet(ctx, options, _ruleNED0002, "build_property._netevolvehastitle");
+            // NuGet packs 'PackageDescription' and uses 'Description' only as its fallback. All flags are computed in
             // NetEvolve.Defaults.Analyzer.targets, because the raw text must not reach the analyzer configuration.
             if (!IsTrue(options, "build_property._netevolvehaspackagedescription"))
             {
                 AnalyzeIsKeySet(ctx, options, _ruleNED0003, "build_property._netevolvehasdescription");
             }
-            AnalyzeIsKeySet(ctx, options, _ruleNED0004, "build_property.packagetags");
+            AnalyzeIsKeySet(ctx, options, _ruleNED0004, "build_property._netevolvehaspackagetags");
             AnalyzeIsKeySet(ctx, options, _ruleNED0005, "build_property.packageprojecturl");
 
             // With PublishRepositoryUrl, SourceLink provides the RepositoryUrl during pack, after this analyzer ran.
@@ -103,12 +103,8 @@ internal sealed class IsPackableProjectDiagnosticAnalyzer : DiagnosticAnalyzer
                 AnalyzeIsKeySet(ctx, options, _ruleNED0006, "build_property.repositoryurl");
             }
 
-            AnalyzeIsKeySet(ctx, options, _ruleNED0007, "build_property.authors", propertyValue =>
-                // The .NET SDK defaults Authors to AssemblyName, so an equal value means that no author is configured
-                !options.TryGetValue("build_property.assemblyname", out var assemblyName)
-                || !string.Equals(propertyValue, assemblyName, StringComparison.Ordinal)
-            );
-            AnalyzeIsKeySet(ctx, options, _ruleNED0008, "build_property.company");
+            AnalyzeIsKeySet(ctx, options, _ruleNED0007, "build_property._netevolvehasauthors");
+            AnalyzeIsKeySet(ctx, options, _ruleNED0008, "build_property._netevolvehascompany");
             AnalyzeIsKeySet(ctx, options, _ruleNED0009, "build_property.copyrightyearstart", propertyValue =>
                 int.TryParse(propertyValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out var year)
                 && year >= 1900
