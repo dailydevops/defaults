@@ -1,9 +1,9 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project>
   <PropertyGroup>
-    <!-- Discards the SDK default, because the defaults are imported after the SDK props here. -->
-    <GeneratePackageOnBuild />
+    <!-- Imports the defaults where NuGet does it for consumers: after Directory.Build.props and before the SDK defaults. -->
+    <CustomAfterMicrosoftCommonProps>$(MSBuildThisFileDirectory)build\NetEvolve.Defaults.props</CustomAfterMicrosoftCommonProps>
   </PropertyGroup>
-  <Import Project="build\NetEvolve.Defaults.props" />
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
   <PropertyGroup>
     <TargetFramework>$(NetEvolve_ProjectTargetFrameworks)</TargetFramework>
     <IncludeBuildOutput>false</IncludeBuildOutput>
@@ -24,4 +24,5 @@
     <ProjectReference Include="..\NetEvolve.Defaults.Analyzer\NetEvolve.Defaults.Analyzer.csproj" PrivateAssets="None" />
   </ItemGroup>
   <Import Project="build\NetEvolve.Defaults.targets" />
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
 </Project>

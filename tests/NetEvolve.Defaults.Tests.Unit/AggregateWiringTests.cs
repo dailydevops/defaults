@@ -115,7 +115,7 @@ internal class AggregateWiringTests
     }
 
     [Test]
-    public async Task CiEnvironment_EndToEnd_ForcesDeterministicBuildProperties()
+    public async Task CiEnvironment_EndToEnd_SetsDeterministicBuildProperties()
     {
         var globalProperties = new Dictionary<string, string> { ["CI"] = "true" };
 

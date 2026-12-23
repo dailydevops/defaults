@@ -70,24 +70,78 @@ internal class SupportGeneralTests
     }
 
     [Test]
-    public async Task UnconditionalProperties_OverrideUserPreSetValues()
+    [Arguments("LangVersion", "10.0")]
+    [Arguments("WarningLevel", "1")]
+    [Arguments("Nullable", "disable")]
+    [Arguments("ImplicitUsings", "disable")]
+    [Arguments("GenerateDocumentationFile", "false")]
+    [Arguments("Features", "custom")]
+    [Arguments("AnalysisLevel", "8.0")]
+    [Arguments("AnalysisMode", "Minimal")]
+    [Arguments("EnableNETAnalyzers", "false")]
+    [Arguments("CodeAnalysisTreatWarningsAsErrors", "false")]
+    [Arguments("EnforceCodeStyleInBuild", "false")]
+    [Arguments("ReportAnalyzer", "false")]
+    [Arguments("RunAnalyzersDuringBuild", "false")]
+    [Arguments("RunAnalyzersDuringLiveAnalysis", "false")]
+    [Arguments("_SkipUpgradeNetAnalyzersNuGetWarning", "false")]
+    [Arguments("SuppressNETCoreSdkPreviewMessage", "false")]
+    [Arguments("CheckEolTargetFramework", "true")]
+    [Arguments("SuppressTfmSupportBuildWarnings", "false")]
+    [Arguments("AccelerateBuildsInVisualStudio", "false")]
+    [Arguments("ErrorLog", "custom.sarif")]
+    [Arguments("TreatWarningsAsErrors", "false")]
+    [Arguments("MSBuildTreatWarningsAsErrors", "false")]
+    [Arguments("NeutralLanguage", "de")]
+    [Arguments("PreferredUILang", "de")]
+    public async Task DefaultProperties_UserPreSetValue_IsPreserved(string propertyName, string value)
     {
-        // These are set via preSetProperties (a plain <PropertyGroup> before the <Import>, exactly like a real
-        // consuming project's own properties), not via MSBuild "global properties" - global properties can never
-        // be overridden by a later property assignment regardless of Condition, which would make this scenario
-        // untestable via the globalProperties channel.
-        var preSetProperties = new Dictionary<string, string>
-        {
-            ["Nullable"] = "disable",
-            ["ImplicitUsings"] = "disable",
-            ["WarningLevel"] = "1",
-        };
+        // Set via preSetProperties (a plain <PropertyGroup> before the <Import>, exactly like a consuming
+        // Directory.Build.props), not via MSBuild "global properties" - global properties can never be overridden
+        // by a later property assignment regardless of Condition, so the test would always pass.
+        var globalProperties = new Dictionary<string, string> { ["Configuration"] = "Release" };
+        var preSetProperties = new Dictionary<string, string> { [propertyName] = value };
+
+        using var evaluated = MSBuildProjectFixture.Evaluate("Foo", [PropsFile], globalProperties, preSetProperties);
+
+        await Assert.That(evaluated.GetProperty(propertyName)).IsEqualTo(value);
+    }
+
+    [Test]
+    [Arguments("Foo", "IsTestableProject", "true")]
+    [Arguments("Foo.Tests.Unit", "IsTestableProject", "false")]
+    [Arguments("Foo", "IsXampleProject", "true")]
+    [Arguments("Foo.Xample", "IsXampleProject", "false")]
+    [Arguments("Foo", "IsToolProject", "true")]
+    [Arguments("Foo.Tools.License", "IsToolProject", "false")]
+    public async Task ProjectCategorisation_UserPreSetValue_IsPreserved(
+        string projectName,
+        string propertyName,
+        string value
+    )
+    {
+        var preSetProperties = new Dictionary<string, string> { [propertyName] = value };
+
+        using var evaluated = MSBuildProjectFixture.Evaluate(
+            projectName,
+            [PropsFile],
+            preSetProperties: preSetProperties
+        );
+
+        await Assert.That(evaluated.GetProperty(propertyName)).IsEqualTo(value);
+    }
+
+    [Test]
+    [Arguments("NoWarn", "CA1810")]
+    [Arguments("WarningsNotAsErrors", "CA5394")]
+    public async Task WarningLists_UserPreSetValue_IsExtended(string propertyName, string defaultValue)
+    {
+        var preSetProperties = new Dictionary<string, string> { [propertyName] = "CUSTOM01" };
 
         using var evaluated = MSBuildProjectFixture.Evaluate("Foo", [PropsFile], preSetProperties: preSetProperties);
 
-        await Assert.That(evaluated.GetProperty("Nullable")).IsEqualTo("enable");
-        await Assert.That(evaluated.GetProperty("ImplicitUsings")).IsEqualTo("enable");
-        await Assert.That(evaluated.GetProperty("WarningLevel")).IsEqualTo("9999");
+        await Assert.That(evaluated.GetProperty(propertyName)).Contains("CUSTOM01");
+        await Assert.That(evaluated.GetProperty(propertyName)).Contains(defaultValue);
     }
 
     [Test]
@@ -137,16 +191,6 @@ internal class SupportGeneralTests
     }
 
     [Test]
-    public async Task LangVersion_NonPreviewPreSetValue_IsOverriddenToLatest()
-    {
-        var preSetProperties = new Dictionary<string, string> { ["LangVersion"] = "10.0" };
-
-        using var evaluated = MSBuildProjectFixture.Evaluate("Foo", [PropsFile], preSetProperties: preSetProperties);
-
-        await Assert.That(evaluated.GetProperty("LangVersion")).IsEqualTo("latest");
-    }
-
-    [Test]
     [Arguments("Debug")]
     [Arguments("")]
     public async Task CheckEolTargetFramework_NotRelease_IsNotForced(string configuration)
@@ -159,7 +203,7 @@ internal class SupportGeneralTests
     }
 
     [Test]
-    public async Task CheckEolTargetFramework_Release_IsForcedFalse()
+    public async Task CheckEolTargetFramework_Release_DefaultsToFalse()
     {
         var globalProperties = new Dictionary<string, string> { ["Configuration"] = "Release" };
 
@@ -182,7 +226,7 @@ internal class SupportGeneralTests
     }
 
     [Test]
-    public async Task TreatWarningsAsErrors_Release_IsForcedTrue()
+    public async Task TreatWarningsAsErrors_Release_DefaultsToTrue()
     {
         var globalProperties = new Dictionary<string, string> { ["Configuration"] = "Release" };
 
@@ -190,6 +234,18 @@ internal class SupportGeneralTests
 
         await Assert.That(evaluated.GetProperty("TreatWarningsAsErrors")).IsEqualTo("true");
         await Assert.That(evaluated.GetProperty("MSBuildTreatWarningsAsErrors")).IsEqualTo("true");
+    }
+
+    [Test]
+    public async Task TreatWarningsAsErrors_ReleaseAndPreSetFalse_AlsoAppliesToMSBuild()
+    {
+        // MSBuildTreatWarningsAsErrors promotes compiler warnings as well, so the opt-out needs both properties.
+        var globalProperties = new Dictionary<string, string> { ["Configuration"] = "Release" };
+        var preSetProperties = new Dictionary<string, string> { ["TreatWarningsAsErrors"] = "false" };
+
+        using var evaluated = MSBuildProjectFixture.Evaluate("Foo", [PropsFile], globalProperties, preSetProperties);
+
+        await Assert.That(evaluated.GetProperty("MSBuildTreatWarningsAsErrors")).IsEqualTo("false");
     }
 
     [Test]
