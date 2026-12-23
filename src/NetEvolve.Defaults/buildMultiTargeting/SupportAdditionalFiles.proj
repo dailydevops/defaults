@@ -1,0 +1,91 @@
+<Project>
+  <!-- Built by SupportAdditionalFiles.targets; synchronizes the configuration files into $(ConfigRoot). -->
+  <PropertyGroup>
+    <!-- A destination may be locked or replaced while it is hashed. It then counts as different, see below. -->
+    <MSBuildWarningsAsMessages>MSB3953;MSB3954;MSB4018</MSBuildWarningsAsMessages>
+  </PropertyGroup>
+  <!--
+    MSBuild compiles this inline task with a separate compiler process once per fresh node, therefore it must only be
+    called when there is something to write.
+    A file is only written when its content differs from the template: it is copied to a process-unique temporary file in
+    the same directory, which then replaces the destination. Other processes that already read these files (e.g.
+    `csharpier check` reading .editorconfig) never observe a truncated or partially written file. The replacement is not
+    atomic on Windows, though: File.Replace can leave the destination missing for a short time, so a parallel reader may
+    fail with a FileNotFoundException or continue without the file.
+  -->
+  <UsingTask TaskName="NetEvolveSyncConfigFiles" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Files ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System" />
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Linq" />
+      <Code Type="Fragment" Language="cs">
+        <![CDATA[
+        foreach (var item in Files)
+        {
+            var source = item.GetMetadata("FullPath");
+            var destination = item.GetMetadata("Destination");
+            try
+            {
+                var exists = File.Exists(destination);
+                var needsCopy = !exists
+                    || !File.ReadAllBytes(source).SequenceEqual(File.ReadAllBytes(destination));
+                if (needsCopy)
+                {
+                    var temp = destination + "." + System.Diagnostics.Process.GetCurrentProcess().Id + ".tmp";
+                    try
+                    {
+                        File.Copy(source, temp, true);
+                        if (exists) { File.Replace(temp, destination, null); }
+                        else { File.Move(temp, destination); }
+                        Log.LogMessage(Microsoft.Build.Framework.MessageImportance.Normal, (exists ? "Replaced '" : "Created '") + destination + "' (NetEvolve.Defaults template).");
+                    }
+                    finally
+                    {
+                        if (File.Exists(temp)) { File.Delete(temp); }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.LogMessage(Microsoft.Build.Framework.MessageImportance.Low, "Could not synchronize '" + destination + "': " + ex.Message);
+            }
+        }
+        ]]>
+      </Code>
+    </Task>
+  </UsingTask>
+  <ItemGroup>
+    <ConfigFile Include="$(MSBuildThisFileDirectory)..\configurations\template.editorconfig" Destination="$(ConfigRoot).editorconfig" />
+    <ConfigFile Include="$(MSBuildThisFileDirectory)..\configurations\template.csharpierrc.yaml" Destination="$(ConfigRoot).csharpierrc.yaml" />
+    <ConfigFile Include="$(MSBuildThisFileDirectory)..\configurations\template.csharpierignore" Destination="$(ConfigRoot).csharpierignore" />
+    <ConfigFile Include="$(MSBuildThisFileDirectory)..\configurations\template.gitattributes" Destination="$(ConfigRoot).gitattributes" />
+  </ItemGroup>
+  <Target Name="Synchronize">
+    <!--
+      The .gitignore is only created when missing: replacing a customized one would drop entries such as local secrets,
+      which the next `git add` would then stage.
+    -->
+    <ItemGroup Condition=" !Exists('$(ConfigRoot).gitignore') ">
+      <ConfigFile Include="$(MSBuildThisFileDirectory)..\configurations\template.gitignore" Destination="$(ConfigRoot).gitignore" />
+    </ItemGroup>
+    <GetFileHash Files="@(ConfigFile)" MetadataName="TemplateHash" ContinueOnError="true">
+      <Output TaskParameter="Items" ItemName="_HashedTemplate" />
+    </GetFileHash>
+    <!-- GetFileHash fails for missing files, so only existing destinations are hashed. -->
+    <ItemGroup>
+      <_Destination Include="@(_HashedTemplate->'%(Destination)')" />
+      <_ExistingDestination Include="@(_Destination->Exists())" />
+    </ItemGroup>
+    <GetFileHash Files="@(_ExistingDestination)" MetadataName="DestinationHash" ContinueOnError="true">
+      <Output TaskParameter="Items" ItemName="_HashedDestination" />
+    </GetFileHash>
+    <ItemGroup>
+      <_UpToDate Include="@(_HashedDestination)" Condition=" '%(DestinationHash)' == '%(TemplateHash)' " />
+      <ConfigFile Remove="@(_UpToDate)" MatchOnMetadata="Destination" />
+    </ItemGroup>
+    <NetEvolveSyncConfigFiles Files="@(ConfigFile)" Condition=" '@(ConfigFile)' != '' " ContinueOnError="true" />
+  </Target>
+</Project>
