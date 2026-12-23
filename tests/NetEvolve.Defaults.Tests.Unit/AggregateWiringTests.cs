@@ -65,7 +65,11 @@ internal class AggregateWiringTests
     [Test]
     public async Task DisableSupportPackageInformation_SkipsPackageInformationImports()
     {
-        var globalProperties = new Dictionary<string, string> { ["DisableSupportPackageInformation"] = "true" };
+        var globalProperties = new Dictionary<string, string>
+        {
+            ["Configuration"] = "Release",
+            ["DisableSupportPackageInformation"] = "true",
+        };
 
         using var evaluated = MSBuildProjectFixture.Evaluate("Foo", [BuildProps, BuildTargets], globalProperties);
 

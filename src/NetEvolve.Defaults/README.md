@@ -195,11 +195,15 @@ When CI is detected, the following settings are automatically applied:
 
 ### Package Information
 
-For non-test projects built outside Visual Studio, the package is automatically generated during build:
+For non-test projects built outside Visual Studio, the package is automatically generated during Release builds:
 
-| Property                 | Default | Description                                                                  |
-| ------------------------ | ------- | ---------------------------------------------------------------------------- |
-| `GeneratePackageOnBuild` | `true`  | Automatically creates NuGet package during build (non-test, non-IDE builds). |
+| Property                 | Default          | Description                                                                          |
+| ------------------------ | ---------------- | ------------------------------------------------------------------------------------ |
+| `GeneratePackageOnBuild` | `true` (Release) | Automatically creates NuGet package during Release build (non-test, non-IDE builds). |
+
+The default does not apply to `dotnet pack`, which builds and packs on its own, also on a clean checkout. `dotnet msbuild -t:Pack` does not build first in the Release configuration, unless `GeneratePackageOnBuild` is `false`.
+
+If `Configuration` is set in the project file instead of the command line or `Directory.Build.props`, the default does not see it.
 
 **Disable package generation:**
 
@@ -208,6 +212,8 @@ For non-test projects built outside Visual Studio, the package is automatically 
   <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
 </PropertyGroup>
 ```
+
+A value set in `Directory.Build.props` or in the project file always takes precedence. Set it to `true` to create packages in Debug builds as well. With an explicit `true`, `dotnet pack` requires a previous build.
 
 ### Version Information
 

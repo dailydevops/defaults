@@ -1,4 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Discards the SDK default, because the defaults are imported after the SDK props here. -->
+    <GeneratePackageOnBuild />
+  </PropertyGroup>
   <Import Project=".\..\NetEvolve.Defaults\build\NetEvolve.Defaults.props" />
   <PropertyGroup>
     <TargetFramework>$(NetEvolve_ProjectTargetFrameworks)</TargetFramework>

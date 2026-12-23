@@ -1,5 +1,6 @@
 <Project>
   <PropertyGroup Label="Package Information" Condition=" '$(IsTestableProject)' != 'true' and '$(BuildingInsideVisualStudio)' != 'true' ">
-    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <!-- The .NET CLI sets _IsPacking for `dotnet pack`. GeneratePackageOnBuild has to stay off there, because Pack skips the build otherwise. -->
+    <GeneratePackageOnBuild Condition=" '$(GeneratePackageOnBuild)' == '' and '$(Configuration)' == 'Release' and '$(_IsPacking)' != 'true' ">true</GeneratePackageOnBuild>
   </PropertyGroup>
 </Project>
