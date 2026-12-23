@@ -85,8 +85,10 @@
   <!--
     Projects build in parallel and every project runs this target, while other projects may already read these
     files (e.g. `csharpier check` reading .editorconfig). Therefore a file is only written when its content differs
-    from the template, and then atomically: copied to a process-unique temporary file in the same directory and
-    renamed over the destination. Readers never observe a truncated or partially written file.
+    from the template: it is copied to a process-unique temporary file in the same directory, which then replaces
+    the destination. Readers never observe a truncated or partially written file. The replacement is not atomic on
+    Windows, though: File.Replace can leave the destination missing for a short time, so a parallel reader may fail
+    with a FileNotFoundException or continue without the file.
     Files marked with KeepExisting are only created when missing: replacing a customized .gitignore would drop
     entries such as local secrets, which the next `git add` would then stage.
   -->
