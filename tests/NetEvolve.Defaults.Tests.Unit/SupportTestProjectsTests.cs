@@ -9,7 +9,7 @@ internal class SupportTestProjectsTests
     );
 
     [Test]
-    public async Task AlwaysForcesTestProjectShape()
+    public async Task AppliesTestProjectShape()
     {
         using var evaluated = MSBuildProjectFixture.Evaluate("Foo", [TargetsFile]);
 
@@ -19,7 +19,7 @@ internal class SupportTestProjectsTests
     }
 
     [Test]
-    public async Task OverridesPreSetOpposingValuesUnconditionally()
+    public async Task PreSetOpposingValues_OnlyIsTestProjectIsRespected()
     {
         var preSetProperties = new Dictionary<string, string>
         {
@@ -30,7 +30,7 @@ internal class SupportTestProjectsTests
 
         using var evaluated = MSBuildProjectFixture.Evaluate("Foo", [TargetsFile], preSetProperties: preSetProperties);
 
-        await Assert.That(evaluated.GetProperty("IsTestProject")).IsEqualTo("true");
+        await Assert.That(evaluated.GetProperty("IsTestProject")).IsEqualTo("false");
         await Assert.That(evaluated.GetProperty("IsPublishable")).IsEqualTo("false");
         await Assert.That(evaluated.GetProperty("IsPackable")).IsEqualTo("false");
     }

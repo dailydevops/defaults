@@ -42,7 +42,7 @@ The build system automatically categorizes projects based on their names:
 
 #### Test Projects (`IsTestableProject`)
 
-Projects containing `.Tests.` in their name are automatically identified as testable projects. These projects receive specialized configurations:
+Projects whose name contains `.Tests.` or ends with `.Tests` are automatically identified as testable projects. `IsTestProject` defaults to `true` for them and to `false` for all other projects; a value that is already set, either in your project file or by a referenced test framework package, is never overwritten. These projects receive specialized configurations:
 
 - Specific analyzer rules are relaxed for testing purposes
 - Code coverage reporting is excluded for test projects

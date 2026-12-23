@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup Label="Project categorisation">
     <IsTestableProject>false</IsTestableProject>
-    <IsTestableProject Condition=" $(MSBuildProjectName.Contains('.Tests.')) ">true</IsTestableProject>
+    <IsTestableProject Condition=" $(MSBuildProjectName.Contains('.Tests.')) or $(MSBuildProjectName.EndsWith('.Tests')) ">true</IsTestableProject>
     <IsXampleProject>false</IsXampleProject>
     <IsXampleProject Condition=" $(MSBuildProjectName.Contains('.Xample')) or $(MSBuildProjectName.StartsWith('Xample.')) ">true</IsXampleProject>
     <IsToolProject>false</IsToolProject>
