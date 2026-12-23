@@ -4,7 +4,6 @@
     <CompilerVisibleProperty Include="IsPackable" />
     <CompilerVisibleProperty Include="PackageId" />
     <CompilerVisibleProperty Include="Title" />
-    <CompilerVisibleProperty Include="Description" />
     <CompilerVisibleProperty Include="PackageTags" />
     <CompilerVisibleProperty Include="PackageProjectUrl" />
     <CompilerVisibleProperty Include="RepositoryUrl" />
@@ -17,15 +16,18 @@
     <CompilerVisibleProperty Include="CopyrightYearStart" />
     <CompilerVisibleProperty Include="DirEngineering" />
     <CompilerVisibleProperty Include="DirEngineeringSettings" />
-    <!-- Computed flags, see _NetEvolveDefaultsAnalyzerComputeFlags -->
+    <!-- Computed by _NetEvolveDefaultsAnalyzerComputeFlags -->
+    <CompilerVisibleProperty Include="_NetEvolveHasDescription" />
     <CompilerVisibleProperty Include="_NetEvolveHasPackageDescription" />
   </ItemGroup>
   <!--
-    Exposes flags instead of free text, because line breaks in the text would corrupt the generated analyzer configuration.
+    The generated global analyzer config holds one "key = value" pair per line and does not escape values. Free text
+    can contain line breaks and would inject sections or settings, so only flags are passed to the analyzer.
     'Package Description' is the placeholder that the NuGet pack targets assign when no description is configured.
   -->
   <Target Name="_NetEvolveDefaultsAnalyzerComputeFlags" BeforeTargets="GenerateMSBuildEditorConfigFileShouldRun">
     <PropertyGroup>
+      <_NetEvolveHasDescription Condition=" '$(Description.Trim())' != '' ">true</_NetEvolveHasDescription>
       <_NetEvolveHasPackageDescription>false</_NetEvolveHasPackageDescription>
       <_NetEvolveHasPackageDescription Condition=" '$(PackageDescription.Trim())' != '' and '$(PackageDescription.Trim())' != 'Package Description' ">true</_NetEvolveHasPackageDescription>
     </PropertyGroup>
