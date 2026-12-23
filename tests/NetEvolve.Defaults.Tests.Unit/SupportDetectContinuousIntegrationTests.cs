@@ -113,12 +113,9 @@ internal class SupportDetectContinuousIntegrationTests
     }
 
     [Test]
-    public async Task IsContinuousIntegrationTrue_ForcesDeterminismPropertiesRegardlessOfPreSetValues()
+    public async Task IsContinuousIntegrationTrue_UserPreSetValues_ArePreserved()
     {
-        // Deterministic/RestorePackagesWithLockFile/ContinuousIntegrationBuild are pre-set via preSetProperties
-        // (plain <PropertyGroup> before the <Import>) so the props file's unconditioned assignment inside the
-        // 'IsContinuousIntegration == true' block actually gets a chance to override them, the way it would for
-        // a real consuming project. CI itself only needs to be read, so it stays a global property.
+        // Set via preSetProperties, as global properties could not be overridden by the props file in any case.
         var globalProperties = new Dictionary<string, string> { ["CI"] = "true" };
         var preSetProperties = new Dictionary<string, string>
         {
@@ -129,9 +126,29 @@ internal class SupportDetectContinuousIntegrationTests
 
         using var evaluated = MSBuildProjectFixture.Evaluate("Foo", [PropsFile], globalProperties, preSetProperties);
 
-        await Assert.That(evaluated.GetProperty("Deterministic")).IsEqualTo("true");
-        await Assert.That(evaluated.GetProperty("RestorePackagesWithLockFile")).IsEqualTo("false");
-        await Assert.That(evaluated.GetProperty("ContinuousIntegrationBuild")).IsEqualTo("true");
+        await Assert.That(evaluated.GetProperty("Deterministic")).IsEqualTo("false");
+        await Assert.That(evaluated.GetProperty("RestorePackagesWithLockFile")).IsEqualTo("true");
+        await Assert.That(evaluated.GetProperty("ContinuousIntegrationBuild")).IsEqualTo("false");
+    }
+
+    [Test]
+    [Arguments("true", "", "true")]
+    [Arguments("false", "true", "")]
+    public async Task IsContinuousIntegration_UserPreSetValue_SkipsDetection(
+        string value,
+        string ci,
+        string expectedContinuousIntegrationBuild
+    )
+    {
+        var globalProperties = new Dictionary<string, string> { ["CI"] = ci };
+        var preSetProperties = new Dictionary<string, string> { ["IsContinuousIntegration"] = value };
+
+        using var evaluated = MSBuildProjectFixture.Evaluate("Foo", [PropsFile], globalProperties, preSetProperties);
+
+        await Assert.That(evaluated.GetProperty("IsContinuousIntegration")).IsEqualTo(value);
+        await Assert
+            .That(evaluated.GetProperty("ContinuousIntegrationBuild"))
+            .IsEqualTo(expectedContinuousIntegrationBuild);
     }
 
     [Test]

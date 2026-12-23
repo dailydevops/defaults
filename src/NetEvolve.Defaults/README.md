@@ -185,7 +185,7 @@ The package detects execution in the following CI/CD platforms:
 
 ### CI-Specific Settings
 
-When CI is detected, the following settings are automatically applied:
+When CI is detected, the following defaults are applied, unless you set the property yourself:
 
 | Property                      | Value   | Purpose                                            |
 | ----------------------------- | ------- | -------------------------------------------------- |
@@ -198,7 +198,7 @@ When CI is detected, the following settings are automatically applied:
 > [!NOTE]
 > `RestorePackagesWithLockFile` does not reach the restore, because NuGet evaluates projects for restore without the props and targets of referenced packages. If you set it to `true` in your project file or in `Directory.Build.props`, the restore uses the lock file in CI as well.
 
-**Manual Override:**
+**Manual Override** (in `Directory.Build.props`, `false` disables the detection):
 
 ```xml
 <PropertyGroup>
@@ -495,6 +495,10 @@ All NetEvolve.Defaults settings are implemented as MSBuild properties and can be
 2. Project file (`.csproj`): `<PropertyGroup>` elements
 3. `Directory.Build.props`: Shared project settings
 4. NetEvolve.Defaults package properties
+
+The package sets a default only when the property is still empty. Lists such as `NoWarn` and `WarningsNotAsErrors` are extended instead.
+
+The package evaluates its defaults after `Directory.Build.props`, but before the project file. Set properties that other defaults depend on, such as `IsTestableProject`, `IsContinuousIntegration` or `TreatWarningsAsErrors`, in `Directory.Build.props` or on the command line.
 
 **Example override via command line:**
 

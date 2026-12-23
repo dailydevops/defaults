@@ -1,5 +1,6 @@
 <Project>
-  <PropertyGroup>
+  <!-- An explicit value of the consumer, also 'false', skips the detection. -->
+  <PropertyGroup Condition=" '$(IsContinuousIntegration)' == '' ">
     <IsContinuousIntegration>false</IsContinuousIntegration>
     <!-- Detect CI -->
     <IsContinuousIntegration Condition="'$(IsContinuousIntegration)' == 'false' and '$(CI)' == 'true'">true</IsContinuousIntegration>
@@ -42,8 +43,8 @@
     <IsContinuousIntegration Condition="'$(IsContinuousIntegration)' == 'false' and '$(JB_SPACE_API_URL)' != ''">true</IsContinuousIntegration>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(IsContinuousIntegration)' == 'true' ">
-    <Deterministic>true</Deterministic>
-    <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
-    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+    <Deterministic Condition=" '$(Deterministic)' == '' ">true</Deterministic>
+    <RestorePackagesWithLockFile Condition=" '$(RestorePackagesWithLockFile)' == '' ">false</RestorePackagesWithLockFile>
+    <ContinuousIntegrationBuild Condition=" '$(ContinuousIntegrationBuild)' == '' ">true</ContinuousIntegrationBuild>
   </PropertyGroup>
 </Project>
