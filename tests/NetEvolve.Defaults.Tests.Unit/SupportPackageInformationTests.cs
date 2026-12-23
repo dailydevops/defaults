@@ -12,17 +12,68 @@ internal class SupportPackageInformationTests
     );
 
     [Test]
-    public async Task Props_NonTestable_NotInsideVisualStudio_GeneratesPackageOnBuild()
+    public async Task Props_ReleaseBuild_NotInsideVisualStudio_GeneratesPackageOnBuild()
     {
-        using var evaluated = MSBuildProjectFixture.Evaluate("Foo", [PropsFile]);
+        var globalProperties = new Dictionary<string, string> { ["Configuration"] = "Release" };
+
+        using var evaluated = MSBuildProjectFixture.Evaluate("Foo", [PropsFile], globalProperties);
 
         await Assert.That(evaluated.GetProperty("GeneratePackageOnBuild")).IsEqualTo("true");
     }
 
     [Test]
+    [Arguments("")]
+    [Arguments("Debug")]
+    public async Task PropsAndTargets_NonReleaseBuild_DoesNotGeneratePackageOnBuild(string configuration)
+    {
+        var globalProperties = new Dictionary<string, string> { ["Configuration"] = configuration };
+
+        using var evaluated = MSBuildProjectFixture.Evaluate("Foo", [PropsFile, TargetsFile], globalProperties);
+
+        await Assert.That(evaluated.GetProperty("GeneratePackageOnBuild")).IsEqualTo("");
+    }
+
+    [Test]
+    public async Task PropsAndTargets_DotnetPack_DoesNotGeneratePackageOnBuild()
+    {
+        // `dotnet pack` passes both properties. Pack skips the build if GeneratePackageOnBuild is true.
+        var globalProperties = new Dictionary<string, string>
+        {
+            ["Configuration"] = "Release",
+            ["_IsPacking"] = "true",
+        };
+
+        using var evaluated = MSBuildProjectFixture.Evaluate("Foo", [PropsFile, TargetsFile], globalProperties);
+
+        await Assert.That(evaluated.GetProperty("GeneratePackageOnBuild")).IsEqualTo("");
+    }
+
+    [Test]
+    [Arguments("Release", "false")]
+    [Arguments("Debug", "true")]
+    public async Task PropsAndTargets_PreSetValue_IsPreserved(string configuration, string value)
+    {
+        var globalProperties = new Dictionary<string, string> { ["Configuration"] = configuration };
+        var preSetProperties = new Dictionary<string, string> { ["GeneratePackageOnBuild"] = value };
+
+        using var evaluated = MSBuildProjectFixture.Evaluate(
+            "Foo",
+            [PropsFile, TargetsFile],
+            globalProperties,
+            preSetProperties
+        );
+
+        await Assert.That(evaluated.GetProperty("GeneratePackageOnBuild")).IsEqualTo(value);
+    }
+
+    [Test]
     public async Task Props_TestableProject_DoesNotGeneratePackageOnBuild()
     {
-        var globalProperties = new Dictionary<string, string> { ["IsTestableProject"] = "true" };
+        var globalProperties = new Dictionary<string, string>
+        {
+            ["Configuration"] = "Release",
+            ["IsTestableProject"] = "true",
+        };
 
         using var evaluated = MSBuildProjectFixture.Evaluate("Foo", [PropsFile], globalProperties);
 
@@ -32,7 +83,11 @@ internal class SupportPackageInformationTests
     [Test]
     public async Task Props_InsideVisualStudio_DoesNotGeneratePackageOnBuild()
     {
-        var globalProperties = new Dictionary<string, string> { ["BuildingInsideVisualStudio"] = "true" };
+        var globalProperties = new Dictionary<string, string>
+        {
+            ["Configuration"] = "Release",
+            ["BuildingInsideVisualStudio"] = "true",
+        };
 
         using var evaluated = MSBuildProjectFixture.Evaluate("Foo", [PropsFile], globalProperties);
 
