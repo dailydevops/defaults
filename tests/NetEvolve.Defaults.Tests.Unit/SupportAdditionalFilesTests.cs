@@ -9,6 +9,8 @@ using Microsoft.Build.Logging;
 
 internal class SupportAdditionalFilesTests
 {
+    private const string InlineTask = "NetEvolveSyncConfigFiles";
+
     private static readonly string TargetsFile = MSBuildProjectFixture.InBuildMultiTargeting(
         "SupportAdditionalFiles.targets"
     );
@@ -258,6 +260,77 @@ internal class SupportAdditionalFilesTests
     }
 
     [Test]
+    public async Task UpdateEditorConfig_AllFilesUpToDate_DoesNotCallInlineTask()
+    {
+        using var evaluated = MSBuildProjectFixture.Evaluate("Foo", [TargetsFile]);
+        await File.WriteAllTextAsync(Path.Combine(evaluated.Directory, "Directory.Packages.props"), "<Project />")
+            .ConfigureAwait(false);
+
+        // The first build has to write the files, which also proves that the logger sees the inline task.
+        var first = new RecordingLogger();
+        var firstSuccess = evaluated.BuildTarget("UpdateEditorConfig", first);
+        var second = new RecordingLogger();
+        var secondSuccess = evaluated.BuildTarget("UpdateEditorConfig", second);
+
+        using (Assert.Multiple())
+        {
+            _ = await Assert.That(firstSuccess).IsTrue();
+            _ = await Assert.That(first.Tasks).Contains(InlineTask);
+            _ = await Assert.That(secondSuccess).IsTrue();
+            _ = await Assert.That(second.Tasks).Contains("GetFileHash");
+            _ = await Assert.That(second.Tasks).DoesNotContain(InlineTask);
+        }
+    }
+
+    [Test]
+    public async Task UpdateEditorConfig_OneFileMissing_WritesOnlyThatFile()
+    {
+        using var evaluated = MSBuildProjectFixture.Evaluate("Foo", [TargetsFile]);
+        await File.WriteAllTextAsync(Path.Combine(evaluated.Directory, "Directory.Packages.props"), "<Project />")
+            .ConfigureAwait(false);
+        _ = evaluated.BuildTarget("UpdateEditorConfig");
+        var missing = Path.Combine(evaluated.Directory, ".gitignore");
+        File.Delete(missing);
+        var upToDate = Path.Combine(evaluated.Directory, ".editorconfig");
+        var lastWriteTime = new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        File.SetLastWriteTimeUtc(upToDate, lastWriteTime);
+
+        var logger = new RecordingLogger();
+        var success = evaluated.BuildTarget("UpdateEditorConfig", logger);
+
+        using (Assert.Multiple())
+        {
+            _ = await Assert.That(success).IsTrue();
+            _ = await Assert.That(logger.WarningsAndErrors).IsEmpty();
+            _ = await Assert.That(File.Exists(missing)).IsTrue();
+            _ = await Assert.That(File.GetLastWriteTimeUtc(upToDate)).IsEqualTo(lastWriteTime);
+        }
+    }
+
+    [Test]
+    public async Task UpdateEditorConfig_DestinationLocked_SucceedsWithoutWarning()
+    {
+        using var evaluated = MSBuildProjectFixture.Evaluate("Foo", [TargetsFile]);
+        await File.WriteAllTextAsync(Path.Combine(evaluated.Directory, "Directory.Packages.props"), "<Project />")
+            .ConfigureAwait(false);
+        var destination = Path.Combine(evaluated.Directory, ".editorconfig");
+        var logger = new RecordingLogger();
+
+        bool success;
+        await using (new FileStream(destination, FileMode.Create, FileAccess.ReadWrite, FileShare.None))
+        {
+            success = evaluated.BuildTarget("UpdateEditorConfig", logger);
+        }
+
+        using (Assert.Multiple())
+        {
+            _ = await Assert.That(success).IsTrue();
+            _ = await Assert.That(logger.WarningsAndErrors).IsEmpty();
+            _ = await Assert.That(File.Exists(Path.Combine(evaluated.Directory, ".gitignore"))).IsTrue();
+        }
+    }
+
+    [Test]
     public async Task DisableSupportAdditionalFiles_UpdateEditorConfig_DoesNotRun()
     {
         var globalProperties = new Dictionary<string, string> { ["DisableSupportAdditionalFiles"] = "true" };
@@ -281,5 +354,25 @@ internal class SupportAdditionalFilesTests
         var path = Path.Combine(root, gitFile);
         _ = Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         await File.WriteAllTextAsync(path, string.Empty).ConfigureAwait(false);
+    }
+
+    private sealed class RecordingLogger : ILogger
+    {
+        public List<string> Tasks { get; } = [];
+
+        public List<string?> WarningsAndErrors { get; } = [];
+
+        public LoggerVerbosity Verbosity { get; set; } = LoggerVerbosity.Diagnostic;
+
+        public string? Parameters { get; set; }
+
+        public void Initialize(IEventSource eventSource)
+        {
+            eventSource.TaskStarted += (_, e) => Tasks.Add(e.TaskName);
+            eventSource.WarningRaised += (_, e) => WarningsAndErrors.Add(e.Message);
+            eventSource.ErrorRaised += (_, e) => WarningsAndErrors.Add(e.Message);
+        }
+
+        public void Shutdown() { }
     }
 }
