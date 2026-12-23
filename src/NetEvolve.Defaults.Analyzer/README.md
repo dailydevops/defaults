@@ -1,17 +1,16 @@
 # NetEvolve.Defaults.Analyzer
 
-NetEvolve.Defaults.Analyzer is a comprehensive diagnostic analyzer package that enforces consistent and high-quality NuGet package configurations across your projects. Built on the Roslyn compiler platform, it provides real-time analysis and validation of project file metadata, package properties, and build settings—ensuring that all packable projects meet enterprise-grade quality standards and best practices.
+NetEvolve.Defaults.Analyzer is a comprehensive diagnostic analyzer package that enforces consistent and high-quality NuGet package configurations across your projects. Built on the Roslyn compiler platform, it validates project file metadata, package properties, and build settings at the end of each compilation—ensuring that all packable projects meet enterprise-grade quality standards and best practices.
 
 ## Overview
 
 This analyzer package is an integral part of the [NetEvolve.Defaults](https://github.com/dailydevops/defaults/tree/main/src/NetEvolve.Defaults) ecosystem and focuses on maintaining consistency and quality in NuGet package configurations. It automatically validates critical aspects of your projects including:
 
-- **Package Metadata Validation**: Ensures all required package properties (PackageId, PackageVersion, PackageDescription, etc.) are properly configured
-- **Repository Information**: Validates repository URL, issue tracker, and license metadata for discoverability
-- **Author & Contact Details**: Enforces complete author information and contact guidelines for professional package metadata
-- **Project Configuration Standards**: Verifies compliance with NetEvolve.Defaults configuration patterns and conventions
-- **Build Target Verification**: Validates that deprecated build configurations are replaced with modern standards
-- **Real-Time Diagnostics**: Provides immediate feedback during development with actionable error messages and fix suggestions
+- **Package Metadata Validation**: Ensures all required package properties (PackageId, Title, Description, PackageTags, etc.) are properly configured
+- **Repository Information**: Validates project URL and repository URL for discoverability
+- **Author & Company Details**: Validates authors, company, and copyright start year
+- **Outdated Settings**: Detects the outdated `DirEngineering` and `DirEngineeringSettings` properties
+- **Build Diagnostics**: Reports findings at the end of the compilation, with a link to the rule documentation
 
 ## Installation
 
@@ -23,7 +22,7 @@ dotnet add package NetEvolve.Defaults.Analyzer
 
 ### Manual Package Reference
 
-Add the following to your project file (`.csproj`, `.fsproj`, or `.vbproj`):
+Add the following to your C# project file (`.csproj`). The analyzer supports C# projects only:
 
 ```xml
 <PackageReference Include="NetEvolve.Defaults.Analyzer" Version="x.x.x" PrivateAssets="all" />
@@ -37,16 +36,16 @@ The analyzer enforces the following diagnostic rules:
 
 | Rule ID | Category | Severity | Description |
 |---------|----------|----------|-------------|
-| NED0001 | PackageMetadata | Error | Missing or incomplete `<PackageId>` tag configuration |
-| NED0002 | PackageMetadata | Error | Missing or incomplete `<PackageDescription>` tag configuration |
-| NED0003 | PackageMetadata | Error | Missing or incomplete package `<Authors>` configuration |
-| NED0004 | PackageMetadata | Error | Missing or incomplete package license information |
-| NED0005 | PackageMetadata | Error | Missing or incomplete repository URL configuration |
-| NED0006 | PackageMetadata | Error | Missing or incomplete issue tracker URL configuration |
-| NED0007 | ProjectConfiguration | Error | Missing or incomplete copyright notice configuration |
-| NED0008 | ProjectConfiguration | Warning | Project does not follow recommended build configuration patterns |
-| NED0009 | ProjectConfiguration | Warning | Missing recommended documentation XML file generation configuration |
-| OLD0001 | DeprecatedConfiguration | Warning | Project uses deprecated NetEvolve build configuration patterns |
+| NED0001 | Usage | Warning | Missing or incomplete `<PackageId>` configuration |
+| NED0002 | Usage | Warning | Missing or incomplete `<Title>` configuration |
+| NED0003 | Usage | Warning | Missing or incomplete `<Description>` configuration |
+| NED0004 | Usage | Warning | Missing or incomplete `<PackageTags>` configuration |
+| NED0005 | Usage | Warning | Missing or incomplete `<PackageProjectUrl>` configuration |
+| NED0006 | Usage | Warning | Missing or incomplete `<RepositoryUrl>` configuration |
+| NED0007 | Usage | Warning | Missing or incomplete `<Authors>` configuration |
+| NED0008 | Usage | Warning | Missing or incomplete `<Company>` configuration |
+| NED0009 | Usage | Info | Missing or incomplete `<CopyrightYearStart>` configuration |
+| OLD0001 | Usage | Warning | Project still sets the outdated `<DirEngineering>` or `<DirEngineeringSettings>` property |
 
 For detailed information about each rule, including remediation steps and examples, consult the [diagnostic documentation](https://github.com/dailydevops/defaults/tree/main/docs/usage).
 
@@ -66,14 +65,16 @@ To ensure optimal analyzer effectiveness for packable projects, configure your p
     <PackageId>Your.Package.Namespace</PackageId>
     <PackageVersion>1.0.0</PackageVersion>
     <Title>Your Package Title</Title>
-    <PackageDescription>Brief description of your package's purpose and functionality</PackageDescription>
-    <PackageTags>your;package;tags</PackageTags>
+    <Description>Brief description of your package's purpose and functionality</Description>
+    <PackageTags>tag1;tag2;tag3</PackageTags>
     <Authors>Your Name;Other Contributors</Authors>
+    <Company>Your Organization</Company>
     <RepositoryUrl>https://github.com/owner/repo</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageProjectUrl>https://github.com/owner/repo</PackageProjectUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <BugReportUrl>https://github.com/owner/repo/issues</BugReportUrl>
+    <CopyrightYearStart>2025</CopyrightYearStart>
     <Copyright>Copyright (c) 2025 Your Organization. All rights reserved.</Copyright>
   </PropertyGroup>
 </Project>
@@ -81,7 +82,7 @@ To ensure optimal analyzer effectiveness for packable projects, configure your p
 
 ### For Non-Packable Projects
 
-The analyzer intelligently handles non-packable projects (e.g., test projects, console applications) and provides context-appropriate diagnostics:
+The rules NED0001 to NED0009 apply only if `IsPackable` is `true`. Set it to `false` for projects that are not published as a package (e.g., test projects, console applications):
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
@@ -95,7 +96,7 @@ The analyzer intelligently handles non-packable projects (e.g., test projects, c
 ## Features
 
 - **Zero Configuration**: Works out-of-the-box with sensible defaults; no additional setup required
-- **Real-Time Feedback**: Integrated with Visual Studio and other Roslyn-compatible editors for instant diagnostics
+- **Build Feedback**: Reports diagnostics during the build, not as live feedback while typing
 - **Actionable Messages**: Every diagnostic includes clear descriptions and remediation guidance
 - **Development Dependency**: Automatically excluded from package transitive dependencies
 - **Performance Optimized**: Efficient compilation-end analysis minimizes build time impact
@@ -119,21 +120,25 @@ dotnet add package NetEvolve.Defaults.Analyzer
 
 ## Suppressing Diagnostics
 
-If you need to suppress a specific diagnostic, use the standard Roslyn suppression mechanism:
+The diagnostics describe project properties and have no source location. Therefore, `#pragma warning disable` and severity entries in an `.editorconfig` file have no effect. Use one of the following methods instead.
 
-```csharp
-#pragma warning disable NED0001
-// Code or configuration here
-#pragma warning restore NED0001
+Add the rule ID to `NoWarn` in your project file, or in `Directory.Build.props` for all projects:
+
+```xml
+<PropertyGroup>
+  <NoWarn>$(NoWarn);NED0001</NoWarn>
+</PropertyGroup>
 ```
 
-Alternatively, add to your `.editorconfig` (with NetEvolve.Defaults, set `DisableSupportAdditionalFiles` to `true` first, otherwise the synchronized `.editorconfig` overwrites the change on the next build):
+Alternatively, set the severity in a `.globalconfig` file in the project directory or one of its parent directories:
 
 ```ini
-[*.csproj]
-# Disable specific diagnostics for this project
+is_global = true
+
 dotnet_diagnostic.NED0001.severity = none
 ```
+
+The `.globalconfig` file also accepts other severities, for example `error` to enforce a rule.
 
 ## Troubleshooting
 
