@@ -17,5 +17,17 @@
     <CompilerVisibleProperty Include="CopyrightYearStart" />
     <CompilerVisibleProperty Include="DirEngineering" />
     <CompilerVisibleProperty Include="DirEngineeringSettings" />
+    <!-- Computed flags, see _NetEvolveDefaultsAnalyzerComputeFlags -->
+    <CompilerVisibleProperty Include="_NetEvolveHasPackageDescription" />
   </ItemGroup>
+  <!--
+    Exposes flags instead of free text, because line breaks in the text would corrupt the generated analyzer configuration.
+    'Package Description' is the placeholder that the NuGet pack targets assign when no description is configured.
+  -->
+  <Target Name="_NetEvolveDefaultsAnalyzerComputeFlags" BeforeTargets="GenerateMSBuildEditorConfigFileShouldRun">
+    <PropertyGroup>
+      <_NetEvolveHasPackageDescription>false</_NetEvolveHasPackageDescription>
+      <_NetEvolveHasPackageDescription Condition=" '$(PackageDescription.Trim())' != '' and '$(PackageDescription.Trim())' != 'Package Description' ">true</_NetEvolveHasPackageDescription>
+    </PropertyGroup>
+  </Target>
 </Project>

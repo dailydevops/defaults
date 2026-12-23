@@ -63,6 +63,13 @@ internal static class MSBuildProjectFixture
 
     public static readonly string BuildDirectory = Path.Combine(RepoRoot, "src", "NetEvolve.Defaults", "build");
 
+    public static readonly string AnalyzerBuildDirectory = Path.Combine(
+        RepoRoot,
+        "src",
+        "NetEvolve.Defaults.Analyzer",
+        "build"
+    );
+
     public static string InBuildMultiTargeting(string fileName) => Path.Combine(BuildMultiTargetingDirectory, fileName);
 
     public static string InBuild(string fileName) => Path.Combine(BuildDirectory, fileName);
@@ -221,6 +228,18 @@ internal static class MSBuildProjectFixture
             lock (BuildLock)
             {
                 return Project.CreateProjectInstance().Build(targetName, loggers);
+            }
+        }
+
+        public string BuildTargetAndGetProperty(string targetName, string propertyName)
+        {
+            lock (BuildLock)
+            {
+                var instance = Project.CreateProjectInstance();
+
+                return instance.Build(targetName, null)
+                    ? instance.GetPropertyValue(propertyName)
+                    : throw new InvalidOperationException($"Target '{targetName}' failed.");
             }
         }
 
