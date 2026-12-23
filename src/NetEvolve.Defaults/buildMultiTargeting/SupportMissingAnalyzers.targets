@@ -1,4 +1,9 @@
 <Project>
+  <PropertyGroup Label="NED0010 is always a warning, even if warnings are treated as errors">
+    <!-- Microsoft.Common.CurrentVersion.targets assigns this fallback only while the property is empty, so keep it before appending. -->
+    <MSBuildWarningsNotAsErrors Condition=" '$(MSBuildWarningsNotAsErrors)' == '' ">$(WarningsNotAsErrors)</MSBuildWarningsNotAsErrors>
+    <MSBuildWarningsNotAsErrors>$(MSBuildWarningsNotAsErrors);NED0010</MSBuildWarningsNotAsErrors>
+  </PropertyGroup>
   <ItemGroup>
     <RecommendedPackage Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" />
     <RecommendedPackage Include="Microsoft.CodeAnalysis.NetAnalyzers" />
@@ -23,14 +28,7 @@
     </ItemGroup>
 
     <Warning
-      Condition="'@(MissingRequiredAnalyzerPackage)' != '' and '$(TreatWarningsAsErrors)' != 'true' "
-      Code="NED0010"
-      Text="Project '$(MSBuildProjectName)' is missing recommended package '%(MissingRequiredAnalyzerPackage.Identity)'."
-      File="$(MSBuildProjectFullPath)"
-    />
-
-    <Error
-      Condition="'@(MissingRequiredAnalyzerPackage)' != '' and '$(TreatWarningsAsErrors)' == 'true' "
+      Condition="'@(MissingRequiredAnalyzerPackage)' != '' "
       Code="NED0010"
       Text="Project '$(MSBuildProjectName)' is missing recommended package '%(MissingRequiredAnalyzerPackage.Identity)'."
       File="$(MSBuildProjectFullPath)"

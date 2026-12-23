@@ -367,6 +367,7 @@ The following warnings are always treated as warnings, never errors:
 - **CS0618**: Obsolete members (sometimes necessary for compatibility)
 - **S1133**: Deprecated code patterns
 - **NU1510**: Package not directly referenced
+- **NED0010**: Missing recommended analyzer package
 
 ## Recommended Analyzer Packages
 
@@ -377,6 +378,7 @@ NetEvolve.Defaults recommends the following analyzer packages for maximum code q
 | `Microsoft.CodeAnalysis.BannedApiAnalyzers`  | Enforces restrictions on banned APIs across the codebase  |
 | `Microsoft.CodeAnalysis.NetAnalyzers`        | Built-in .NET platform analyzers for modern code patterns |
 | `Microsoft.VisualStudio.Threading.Analyzers` | Detects threading and async/await anti-patterns           |
+| `NetEvolve.Analyzer`                         | NetEvolve Roslyn analyzers and code fixes                 |
 | `NetEvolve.Defaults`                         | Standardized build configuration and compiler settings    |
 | `Roslynator.Analyzers`                       | Extensive Roslyn-based diagnostic rules                   |
 | `Roslynator.CodeAnalysis.Analyzers`          | Roslyn-specific code analysis diagnostics                 |
