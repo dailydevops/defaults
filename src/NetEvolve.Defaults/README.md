@@ -287,6 +287,8 @@ NetEvolve.Defaults includes comprehensive NuGet vulnerability scanning:
 </PropertyGroup>
 ```
 
+An empty `ErrorLog` in the project file or in `Directory.Build.props` selects the default. To turn the report off, set the empty value in `Directory.Build.targets`.
+
 ### Preview Feature Support
 
 NetEvolve.Defaults supports C# preview features:
