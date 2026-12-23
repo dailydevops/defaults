@@ -235,7 +235,7 @@ NetEvolve.Defaults includes comprehensive NuGet vulnerability scanning:
 | Property           | Default                      | Description                                                                                                                        |
 | ------------------ | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | `NuGetAudit`       | `true`                       | Enables NuGet security audit checks during restore.                                                                                |
-| `NuGetAuditMode`   | `all`                        | Audit scope: `all` (runtime + direct dependencies), `direct` (direct dependencies only), `transitively` (transitive dependencies). |
+| `NuGetAuditMode`   | `all`                        | Audit scope: `all` (direct and transitive dependencies), `direct` (direct dependencies only).                                      |
 | `NuGetAuditLevel`  | `low`                        | Minimum severity level: `low`, `moderate`, `high`, `critical`.                                                                     |
 | `WarningsAsErrors` | `NU1900-NU1904` (Release/CI) | Security warnings are treated as errors in Release and CI builds.                                                                  |
 
