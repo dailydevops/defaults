@@ -8,6 +8,7 @@
     <CompilerVisibleProperty Include="PackageTags" />
     <CompilerVisibleProperty Include="PackageProjectUrl" />
     <CompilerVisibleProperty Include="RepositoryUrl" />
+    <CompilerVisibleProperty Include="PublishRepositoryUrl" />
     <CompilerVisibleProperty Include="Company" />
     <CompilerVisibleProperty Include="Authors" />
     <!-- NetEvolve specific properties -->

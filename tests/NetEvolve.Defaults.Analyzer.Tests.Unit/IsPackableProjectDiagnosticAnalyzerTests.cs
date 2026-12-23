@@ -124,6 +124,40 @@ public class IsPackableProjectDiagnosticAnalyzerTests
     }
 
     [Test]
+    [Arguments("true")]
+    [Arguments("True")]
+    public async Task Analyze_RepositoryUrlMissing_PublishRepositoryUrlTrue_NoDiagnostics(string publishRepositoryUrl)
+    {
+        var options = CreateValidOptions();
+        options["build_property.repositoryurl"] = "";
+        options["build_property.publishrepositoryurl"] = publishRepositoryUrl;
+
+        var diagnostics = await AnalyzerTestHelper
+            .GetDiagnosticsAsync(new IsPackableProjectDiagnosticAnalyzer(), options)
+            .ConfigureAwait(false);
+
+        await Assert.That(diagnostics).IsEmpty();
+    }
+
+    [Test]
+    [Arguments("")]
+    [Arguments("false")]
+    [Arguments("notabool")]
+    public async Task Analyze_RepositoryUrlMissing_PublishRepositoryUrlNotTrue_FiresNed0006(string publishRepositoryUrl)
+    {
+        var options = CreateValidOptions();
+        options["build_property.repositoryurl"] = "";
+        options["build_property.publishrepositoryurl"] = publishRepositoryUrl;
+
+        var diagnostics = await AnalyzerTestHelper
+            .GetDiagnosticsAsync(new IsPackableProjectDiagnosticAnalyzer(), options)
+            .ConfigureAwait(false);
+
+        await Assert.That(diagnostics.Length).IsEqualTo(1);
+        await Assert.That(diagnostics[0].Id).IsEqualTo("NED0006");
+    }
+
+    [Test]
     public async Task Analyze_CopyrightYearStart_Missing_FiresNed0009()
     {
         var options = CreateValidOptions();

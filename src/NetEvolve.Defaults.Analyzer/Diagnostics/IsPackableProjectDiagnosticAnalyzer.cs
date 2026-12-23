@@ -80,7 +80,7 @@ internal sealed class IsPackableProjectDiagnosticAnalyzer : DiagnosticAnalyzer
         {
             var options = ctx.Options.AnalyzerConfigOptionsProvider.GlobalOptions;
 
-            if (!IsPackable(options))
+            if (!IsTrue(options, "build_property.ispackable"))
             {
                 // If the project is not packable, we don't need to analyze it
                 return;
@@ -91,7 +91,13 @@ internal sealed class IsPackableProjectDiagnosticAnalyzer : DiagnosticAnalyzer
             AnalyzeIsKeySet(ctx, options, _ruleNED0003, "build_property.description");
             AnalyzeIsKeySet(ctx, options, _ruleNED0004, "build_property.packagetags");
             AnalyzeIsKeySet(ctx, options, _ruleNED0005, "build_property.packageprojecturl");
-            AnalyzeIsKeySet(ctx, options, _ruleNED0006, "build_property.repositoryurl");
+
+            // With PublishRepositoryUrl, SourceLink provides the RepositoryUrl during pack, after this analyzer ran.
+            if (!IsTrue(options, "build_property.publishrepositoryurl"))
+            {
+                AnalyzeIsKeySet(ctx, options, _ruleNED0006, "build_property.repositoryurl");
+            }
+
             AnalyzeIsKeySet(ctx, options, _ruleNED0007, "build_property.authors");
             AnalyzeIsKeySet(ctx, options, _ruleNED0008, "build_property.company");
             AnalyzeIsKeySet(ctx, options, _ruleNED0009, "build_property.copyrightyearstart", propertyValue =>
@@ -125,8 +131,6 @@ internal sealed class IsPackableProjectDiagnosticAnalyzer : DiagnosticAnalyzer
             || (isValidValue is not null && !isValidValue.Invoke(configuredValue!));
     }
 
-    private static bool IsPackable(AnalyzerConfigOptions options) =>
-        options.TryGetValue("build_property.ispackable", out var isPackableValue)
-        && bool.TryParse(isPackableValue, out var isPackable)
-        && isPackable;
+    private static bool IsTrue(AnalyzerConfigOptions options, string key) =>
+        options.TryGetValue(key, out var value) && bool.TryParse(value, out var result) && result;
 }
