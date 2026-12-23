@@ -24,7 +24,9 @@
       <_NetEvolveCSharpierRoot Condition=" '$(_NetEvolveCSharpierRoot)' == '' or '$(_NetEvolveCSharpierRoot)' == '*Undefined*' ">$(MSBuildProjectDirectory)</_NetEvolveCSharpierRoot>
       <_NetEvolveCSharpierRoot>$([System.IO.Path]::GetFullPath('$(_NetEvolveCSharpierRoot)').TrimEnd('\').TrimEnd('/'))</_NetEvolveCSharpierRoot>
     </PropertyGroup>
+    <!-- A failed run fails the build, but the projects still compile, so that compiler errors are reported as well. -->
     <MSBuild
+      ContinueOnError="ErrorAndContinue"
       Projects="$(MSBuildThisFileDirectory)SupportCSharpier.proj"
       Targets="Run"
       Properties="CSharpierRoot=$([MSBuild]::Escape('$(_NetEvolveCSharpierRoot)'));CSharpierHost=$(CSharpier_dotnet_Path);CSharpierTool=$([System.IO.Path]::GetFullPath('$(CSharpierDllPath)'));CSharpierCommand=$(CSharpierCommand);CSharpierArgs=$([MSBuild]::Escape('$(CSharpierArgs)'))"

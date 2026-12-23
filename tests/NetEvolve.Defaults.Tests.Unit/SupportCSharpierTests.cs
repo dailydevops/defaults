@@ -52,17 +52,43 @@ internal class SupportCSharpierTests
         }
     }
 
-    private static async Task<string> CreateFakeHostAsync(string directory, string runs)
+    [Test]
+    [Arguments(true, 0, true)]
+    [Arguments(true, 1, false)]
+    [Arguments(false, 0, false)]
+    public async Task Build_WithCSharpierResult_SucceedsOnlyWhenCSharpierSucceeds(
+        bool hostExists,
+        int exitCode,
+        bool expectedSuccess
+    )
+    {
+        using var evaluated = MSBuildProjectFixture.Evaluate("Foo", []);
+        var directory = evaluated.Directory;
+        var host = hostExists
+            ? await CreateFakeHostAsync(directory, Path.Combine(directory, "runs.txt"), exitCode).ConfigureAwait(false)
+            : Path.Combine(directory, "missing-host");
+        await WriteProjectAsync(directory, "A", Path.Combine(directory, "tool.dll"), host, "true", "")
+            .ConfigureAwait(false);
+        using var project = MSBuildProjectFixture.Evaluate("Parent", [Path.Combine(directory, "A.proj")]);
+
+        var success = project.BuildTarget("BeforeBuild");
+
+        _ = await Assert.That(success).IsEqualTo(expectedSuccess);
+    }
+
+    private static async Task<string> CreateFakeHostAsync(string directory, string runs, int exitCode = 0)
     {
         if (OperatingSystem.IsWindows())
         {
             var batch = Path.Combine(directory, "host.cmd");
-            await File.WriteAllTextAsync(batch, $"@echo run>>\"{runs}\"\r\n").ConfigureAwait(false);
+            await File.WriteAllTextAsync(batch, $"@echo run>>\"{runs}\"\r\n@exit /b {exitCode}\r\n")
+                .ConfigureAwait(false);
             return batch;
         }
 
         var script = Path.Combine(directory, "host.sh");
-        await File.WriteAllTextAsync(script, $"#!/bin/sh\necho run >> \"{runs}\"\n").ConfigureAwait(false);
+        await File.WriteAllTextAsync(script, $"#!/bin/sh\necho run >> \"{runs}\"\nexit {exitCode}\n")
+            .ConfigureAwait(false);
         File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserExecute);
         return script;
     }
