@@ -13,6 +13,8 @@
     <NeutralLanguage>en</NeutralLanguage>
     <DevelopmentDependency>true</DevelopmentDependency>
     <IsPackable>true</IsPackable>
+    <IsRoslynComponent>true</IsRoslynComponent>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <NoPackageAnalysis>true</NoPackageAnalysis>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
@@ -22,39 +24,44 @@
     <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);_AddAnalyzersToOutput</TargetsForTfmSpecificContentInPackage>
     <DisableRecommendedPackage>NetEvolve.Defaults</DisableRecommendedPackage>
   </PropertyGroup>
-  <ItemGroup Label="This project only packs the outputs of the Roslyn-version-specific sibling projects">
-    <Compile Remove="**\*.cs" />
-  </ItemGroup>
+  <PropertyGroup Label="Roslyn">
+    <!--
+      Oldest supported Roslyn API version. Newer compilers load this build as well, so do not raise it with regular
+      dependency updates. It must match the roslyn4.4 package folder below.
+    -->
+    <RoslynApiVersion>4.4.0</RoslynApiVersion>
+  </PropertyGroup>
   <ItemGroup>
     <None Include="build\**" Pack="true" PackagePath="build\" />
     <None Include="buildMultiTargeting\**" Pack="true" PackagePath="buildMultiTargeting\" />
     <None Include="buildTransitive\**" Pack="true" PackagePath="buildTransitive\" />
     <None Include="_._" Pack="true" PackagePath="lib\$(TargetFramework)" Visible="false" />
   </ItemGroup>
-  <ItemGroup Label="Roslyn-version builds packed into this package">
-    <ProjectReference Include="NetEvolve.Defaults.Analyzer.Roslyn4_4.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
-    <ProjectReference Include="NetEvolve.Defaults.Analyzer.Roslyn4_7.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
-    <ProjectReference Include="NetEvolve.Defaults.Analyzer.Roslyn4_14.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
-    <ProjectReference Include="NetEvolve.Defaults.Analyzer.Roslyn5_6.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+  <ItemGroup Label="Test access to internals">
+    <InternalsVisibleTo Include="NetEvolve.Defaults.Analyzer.Tests.Unit.Roslyn4_4" />
+  </ItemGroup>
+  <ItemGroup Label="Roslyn">
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" VersionOverride="$(RoslynApiVersion)" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup Label="Generated resources">
+    <Compile Update="Strings.Designer.cs">
+      <DesignTime>True</DesignTime>
+      <AutoGen>True</AutoGen>
+      <DependentUpon>Strings.resx</DependentUpon>
+    </Compile>
+    <EmbeddedResource Update="Strings.resx">
+      <Generator>ResXFileCodeGenerator</Generator>
+      <LastGenOutput>Strings.Designer.cs</LastGenOutput>
+    </EmbeddedResource>
+  </ItemGroup>
+  <ItemGroup Label="Analyzer release tracking (RS2008)">
+    <AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
+    <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
   </ItemGroup>
   <Target Name="_AddAnalyzersToOutput">
     <ItemGroup>
-      <TfmSpecificPackageFile
-        Include="bin\NetEvolve.Defaults.Analyzer.Roslyn4_4\$(Configuration)\netstandard2.0\$(AssemblyName).dll"
-        PackagePath="analyzers/dotnet/roslyn4.4/cs/%(Filename)%(Extension)"
-      />
-      <TfmSpecificPackageFile
-        Include="bin\NetEvolve.Defaults.Analyzer.Roslyn4_7\$(Configuration)\netstandard2.0\$(AssemblyName).dll"
-        PackagePath="analyzers/dotnet/roslyn4.7/cs/%(Filename)%(Extension)"
-      />
-      <TfmSpecificPackageFile
-        Include="bin\NetEvolve.Defaults.Analyzer.Roslyn4_14\$(Configuration)\netstandard2.0\$(AssemblyName).dll"
-        PackagePath="analyzers/dotnet/roslyn4.14/cs/%(Filename)%(Extension)"
-      />
-      <TfmSpecificPackageFile
-        Include="bin\NetEvolve.Defaults.Analyzer.Roslyn5_6\$(Configuration)\netstandard2.0\$(AssemblyName).dll"
-        PackagePath="analyzers/dotnet/roslyn5.6/cs/%(Filename)%(Extension)"
-      />
+      <TfmSpecificPackageFile Include="$(OutputPath)\$(AssemblyName).dll" PackagePath="analyzers/dotnet/roslyn4.4/cs" />
     </ItemGroup>
   </Target>
   <Import Project=".\..\NetEvolve.Defaults\build\NetEvolve.Defaults.targets" />

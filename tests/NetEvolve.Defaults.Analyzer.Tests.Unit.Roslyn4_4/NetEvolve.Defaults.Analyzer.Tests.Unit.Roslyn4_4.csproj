@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <!-- Runs the shared analyzer tests against the Roslyn 4.4 baseline variant, which the multi-targeted test project cannot select. -->
+    <!-- Runs the shared analyzer tests for the Roslyn 4.4 build on a further Roslyn host, which the multi-targeted test project does not cover. -->
     <TargetFramework>net8.0</TargetFramework>
     <RootNamespace>NetEvolve.Defaults.Analyzer.Tests.Unit</RootNamespace>
     <UseAppHost>false</UseAppHost>
@@ -21,6 +21,6 @@
     <AssemblyAttribute Include="NetEvolve.Extensions.TUnit.UnitTestAttribute" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\NetEvolve.Defaults.Analyzer\NetEvolve.Defaults.Analyzer.Roslyn4_4.csproj" />
+    <ProjectReference Include="..\..\src\NetEvolve.Defaults.Analyzer\NetEvolve.Defaults.Analyzer.csproj" />
   </ItemGroup>
 </Project>
