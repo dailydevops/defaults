@@ -90,10 +90,10 @@ The foundational package providing standardized build settings:
 Comprehensive diagnostic analyzer for NuGet package quality:
 
 - **Package Metadata Validation**: Ensures complete and professional package information
-- **Repository Configuration**: Validates repository URLs, issue trackers, and licensing
-- **Build Standards Enforcement**: Verifies compliance with modern build patterns
-- **Real-Time Diagnostics**: Immediate feedback during development with actionable fixes
-- **10+ Diagnostic Rules**: Covering critical package configuration aspects
+- **Repository Configuration**: Validates project and repository URLs
+- **Outdated Settings**: Detects outdated `DirEngineering` properties
+- **Build Diagnostics**: Reports findings at the end of each C# compilation
+- **10 Diagnostic Rules**: Covering critical package configuration aspects
 
 [Learn more about NetEvolve.Defaults.Analyzer →](https://www.nuget.org/packages/NetEvolve.Defaults.Analyzer)
 
