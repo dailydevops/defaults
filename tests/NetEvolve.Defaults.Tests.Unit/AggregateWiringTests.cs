@@ -14,17 +14,33 @@ internal class AggregateWiringTests
     private static readonly string BuildTargets = MSBuildProjectFixture.InBuild("NetEvolve.Defaults.targets");
 
     [Test]
-    public async Task RegularProject_EndToEnd_IsPackableAndNotATestProject()
+    public async Task RegularProject_EndToEnd_LeavesIsPackableToSdkAndIsNotATestProject()
     {
         using var evaluated = MSBuildProjectFixture.Evaluate("Foo", [BuildProps, BuildTargets]);
 
         await Assert.That(evaluated.GetProperty("IsTestableProject")).IsEqualTo("false");
         await Assert.That(evaluated.GetProperty("IsXampleProject")).IsEqualTo("false");
-        await Assert.That(evaluated.GetProperty("IsPackable")).IsEqualTo("true");
+        await Assert.That(evaluated.GetProperty("IsPackable")).IsEqualTo("");
         await Assert.That(evaluated.GetProperty("IsTestProject")).IsEqualTo("false");
         await Assert.That(evaluated.GetProperty("WarningLevel")).IsEqualTo("9999");
         await Assert.That(evaluated.GetProperty("Copyright")).Contains("Copyright @");
         await Assert.That(evaluated.GetProperty("PackageId")).IsEqualTo("Foo");
+    }
+
+    [Test]
+    [Arguments("true")]
+    [Arguments("false")]
+    public async Task RegularProject_EndToEnd_ExplicitIsPackableWins(string isPackable)
+    {
+        var preSetProperties = new Dictionary<string, string> { ["IsPackable"] = isPackable };
+
+        using var evaluated = MSBuildProjectFixture.Evaluate(
+            "Foo",
+            [BuildProps, BuildTargets],
+            preSetProperties: preSetProperties
+        );
+
+        await Assert.That(evaluated.GetProperty("IsPackable")).IsEqualTo(isPackable);
     }
 
     [Test]

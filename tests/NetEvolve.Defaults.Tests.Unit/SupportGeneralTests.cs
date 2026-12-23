@@ -250,7 +250,7 @@ internal class SupportGeneralTests
     }
 
     [Test]
-    public async Task IsPackableAndIsTestProject_NonTestable_NonXample_ProducesPackableLibrary()
+    public async Task IsPackableAndIsTestProject_NonTestable_NonXample_LeavesIsPackableToSdk()
     {
         // SupportGeneral.targets tests IsTestableProject/IsXampleProject with an exact '== false' comparison
         // (not '!= true'), so both must be explicitly seeded with the literal string "false" here.
@@ -262,7 +262,8 @@ internal class SupportGeneralTests
 
         using var evaluated = MSBuildProjectFixture.Evaluate("Foo", [TargetsFile], globalProperties);
 
-        await Assert.That(evaluated.GetProperty("IsPackable")).IsEqualTo("true");
+        // Left unset on purpose: the SDK applies its own default (true for libraries) after these targets.
+        await Assert.That(evaluated.GetProperty("IsPackable")).IsEqualTo("");
         await Assert.That(evaluated.GetProperty("IsTestProject")).IsEqualTo("false");
 
         var internalsVisibleTo = evaluated.GetItemIncludes("InternalsVisibleTo");
@@ -311,7 +312,7 @@ internal class SupportGeneralTests
     }
 
     [Test]
-    public async Task IsPackable_ToolProjectWithPackAsTool_RemainsPackable()
+    public async Task IsPackable_ToolProjectWithPackAsTool_IsNotDisabled()
     {
         var preSetProperties = new Dictionary<string, string>
         {
@@ -327,7 +328,7 @@ internal class SupportGeneralTests
             preSetProperties: preSetProperties
         );
 
-        await Assert.That(evaluated.GetProperty("IsPackable")).IsEqualTo("true");
+        await Assert.That(evaluated.GetProperty("IsPackable")).IsEqualTo("");
     }
 
     [Test]
