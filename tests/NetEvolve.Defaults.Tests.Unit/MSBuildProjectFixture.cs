@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using Microsoft.Build.Evaluation;
+using Microsoft.Build.Framework;
 
 internal static class MSBuildProjectFixture
 {
@@ -212,13 +213,13 @@ internal static class MSBuildProjectFixture
         public IReadOnlyList<string> GetItemIncludes(string itemType) =>
             [.. Project.GetItems(itemType).Select(item => item.EvaluatedInclude)];
 
-        public bool BuildTarget(string targetName)
+        public bool BuildTarget(string targetName, params ILogger[] loggers)
         {
             // ProjectInstance.Build uses the process-wide BuildManager, which allows only one build at a
             // time; TUnit runs tests in parallel by default, so concurrent calls must be serialized.
             lock (BuildLock)
             {
-                return Project.CreateProjectInstance().Build(targetName, null);
+                return Project.CreateProjectInstance().Build(targetName, loggers);
             }
         }
 

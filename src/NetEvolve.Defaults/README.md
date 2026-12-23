@@ -11,7 +11,7 @@ This package encapsulates enterprise-grade configuration standards including:
 - **Language & Compiler Settings**: Modern C# language features with nullable reference types and implicit usings
 - **Continuous Integration Support**: Automatic detection and optimization for CI/CD environments
 - **NuGet Security Auditing**: Integrated vulnerability scanning for package dependencies
-- **Shared Configuration Files**: `.editorconfig`, `.csharpierrc.yaml`, `.csharpierignore`, `.gitignore` and `.gitattributes`, synchronized into the repository root before each build
+- **Shared Configuration Files**: `.editorconfig`, `.csharpierrc.yaml`, `.csharpierignore`, `.gitignore` and `.gitattributes`, synchronized into the repository root before each build (an existing `.gitignore` is kept)
 - **Documentation Generation**: Automatic XML documentation file generation for NuGet packages
 
 ## Installation
@@ -416,10 +416,12 @@ NetEvolve.Defaults ships templates for the following repository configuration fi
 | `.gitignore`        | Files and folders excluded from Git                                                                           |
 | `.gitattributes`    | Git line-ending and diff settings                                                                             |
 
-Before each build of each project, these files are synchronized into the repository root: the solution directory when building a solution, otherwise the folder of the nearest `Directory.Packages.props` above the project. A file is only written when its content differs from the template, and then atomically (via a temporary file that is renamed over the destination), so projects building in parallel never read a truncated file.
+Before each build of each project, these files are synchronized into the repository root: the solution directory when building a solution, otherwise the folder of the nearest `Directory.Packages.props` above the project. A file is only written when its content differs from the template, and then atomically (via a temporary file that is renamed over the destination), so projects building in parallel never read a truncated file. Every created or replaced file is logged with its path at normal verbosity.
+
+The `.gitignore` is only created when it is missing. An existing `.gitignore` is never changed, so later template updates have to be merged manually.
 
 > [!WARNING]
-> Local edits to these files are overwritten on the next build. To maintain them yourself, set `DisableSupportAdditionalFiles` to `true` (see [Disable Specific Features](https://github.com/dailydevops/defaults/tree/main/src/NetEvolve.Defaults#disable-specific-features)).
+> Local edits to these files, except `.gitignore`, are overwritten on the next build. To maintain them yourself, set `DisableSupportAdditionalFiles` to `true` (see [Disable Specific Features](https://github.com/dailydevops/defaults/tree/main/src/NetEvolve.Defaults#disable-specific-features)).
 
 The `.csharpierrc.yaml` pins the CSharpier options derived from the `.editorconfig` (C#: `printWidth` 120, `indentSize` 4, spaces, `lf`; XML/MSBuild files: `printWidth` 200, `indentSize` 2). CSharpier prefers `.csharpierrc.yaml` over `.editorconfig`, so formatting stays stable even when the `.editorconfig` is unreadable for a moment. Keep both files consistent when overriding either of them.
 

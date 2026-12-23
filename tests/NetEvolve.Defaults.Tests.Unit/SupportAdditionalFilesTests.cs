@@ -3,6 +3,9 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
+using Microsoft.Build.Framework;
+using Microsoft.Build.Logging;
 
 internal class SupportAdditionalFilesTests
 {
@@ -15,6 +18,13 @@ internal class SupportAdditionalFilesTests
         "..",
         "configurations",
         "template.editorconfig"
+    );
+
+    private static readonly string GitIgnoreTemplate = Path.Combine(
+        MSBuildProjectFixture.BuildMultiTargetingDirectory,
+        "..",
+        "configurations",
+        "template.gitignore"
     );
 
     [Test]
@@ -111,6 +121,73 @@ internal class SupportAdditionalFilesTests
         {
             _ = await Assert.That(success).IsTrue();
             _ = await Assert.That(File.GetLastWriteTimeUtc(destination)).IsEqualTo(lastWriteTime);
+        }
+    }
+
+    [Test]
+    public async Task UpdateEditorConfig_GitIgnoreExists_IsKept()
+    {
+        const string customized = ".env\nsecrets.local.json\n";
+        using var evaluated = MSBuildProjectFixture.Evaluate("Foo", [TargetsFile]);
+        await File.WriteAllTextAsync(Path.Combine(evaluated.Directory, "Directory.Packages.props"), "<Project />")
+            .ConfigureAwait(false);
+        var destination = Path.Combine(evaluated.Directory, ".gitignore");
+        await File.WriteAllTextAsync(destination, customized).ConfigureAwait(false);
+
+        var success = evaluated.BuildTarget("UpdateEditorConfig");
+
+        using (Assert.Multiple())
+        {
+            _ = await Assert.That(success).IsTrue();
+            _ = await Assert.That(await File.ReadAllTextAsync(destination).ConfigureAwait(false)).IsEqualTo(customized);
+        }
+    }
+
+    [Test]
+    public async Task UpdateEditorConfig_GitIgnoreMissing_IsCreatedFromTemplate()
+    {
+        using var evaluated = MSBuildProjectFixture.Evaluate("Foo", [TargetsFile]);
+        await File.WriteAllTextAsync(Path.Combine(evaluated.Directory, "Directory.Packages.props"), "<Project />")
+            .ConfigureAwait(false);
+
+        var success = evaluated.BuildTarget("UpdateEditorConfig");
+
+        using (Assert.Multiple())
+        {
+            _ = await Assert.That(success).IsTrue();
+            _ = await Assert
+                .That(
+                    await File.ReadAllTextAsync(Path.Combine(evaluated.Directory, ".gitignore")).ConfigureAwait(false)
+                )
+                .IsEqualTo(await File.ReadAllTextAsync(GitIgnoreTemplate).ConfigureAwait(false));
+        }
+    }
+
+    [Test]
+    public async Task UpdateEditorConfig_NormalVerbosity_LogsCreatedAndReplacedFiles()
+    {
+        using var evaluated = MSBuildProjectFixture.Evaluate("Foo", [TargetsFile]);
+        await File.WriteAllTextAsync(Path.Combine(evaluated.Directory, "Directory.Packages.props"), "<Project />")
+            .ConfigureAwait(false);
+        var replaced = Path.Combine(evaluated.Directory, ".editorconfig");
+        var kept = Path.Combine(evaluated.Directory, ".gitignore");
+        await File.WriteAllTextAsync(replaced, "root = true").ConfigureAwait(false);
+        await File.WriteAllTextAsync(kept, ".env").ConfigureAwait(false);
+        var output = new StringBuilder();
+        var logger = new ConsoleLogger(LoggerVerbosity.Normal, text => output.Append(text), null, null);
+
+        var success = evaluated.BuildTarget("UpdateEditorConfig", logger);
+        var log = output.ToString();
+
+        using (Assert.Multiple())
+        {
+            _ = await Assert.That(success).IsTrue();
+            _ = await Assert.That(log).Contains($"Replaced '{replaced}'");
+            foreach (var created in new[] { ".csharpierrc.yaml", ".csharpierignore", ".gitattributes" })
+            {
+                _ = await Assert.That(log).Contains($"Created '{Path.Combine(evaluated.Directory, created)}'");
+            }
+            _ = await Assert.That(log).DoesNotContain($"'{kept}'");
         }
     }
 
