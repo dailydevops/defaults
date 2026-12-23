@@ -98,7 +98,11 @@ internal sealed class IsPackableProjectDiagnosticAnalyzer : DiagnosticAnalyzer
                 AnalyzeIsKeySet(ctx, options, _ruleNED0006, "build_property.repositoryurl");
             }
 
-            AnalyzeIsKeySet(ctx, options, _ruleNED0007, "build_property.authors");
+            AnalyzeIsKeySet(ctx, options, _ruleNED0007, "build_property.authors", propertyValue =>
+                // The .NET SDK defaults Authors to AssemblyName, so an equal value means that no author is configured
+                !options.TryGetValue("build_property.assemblyname", out var assemblyName)
+                || !string.Equals(propertyValue, assemblyName, StringComparison.Ordinal)
+            );
             AnalyzeIsKeySet(ctx, options, _ruleNED0008, "build_property.company");
             AnalyzeIsKeySet(ctx, options, _ruleNED0009, "build_property.copyrightyearstart", propertyValue =>
                 int.TryParse(propertyValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out var year)
