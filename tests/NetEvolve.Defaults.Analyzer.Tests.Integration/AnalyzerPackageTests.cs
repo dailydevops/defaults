@@ -133,6 +133,26 @@ internal sealed partial class AnalyzerPackageTests
     }
 
     /// <summary>
+    /// Covers valid values that are easily damaged on the way from the project file to the analyzer.
+    /// </summary>
+    [Test]
+    public async Task Build_WithUnusualMetadata_ReportsNothing(CancellationToken cancellationToken)
+    {
+        var metadata = CompleteMetadata
+            .Replace("Sample package.", "First line.\n[Second line]", StringComparison.Ordinal)
+            .Replace("sample;contoso", ";sample;contoso", StringComparison.Ordinal)
+            .Replace(
+                "<RepositoryUrl>https://example.com/sample.git</RepositoryUrl>",
+                "<PublishRepositoryUrl>true</PublishRepositoryUrl>",
+                StringComparison.Ordinal
+            );
+
+        var ids = await BuildConsumerAsync(metadata, cancellationToken);
+
+        _ = await Assert.That(ids).IsEmpty();
+    }
+
+    /// <summary>
     /// Builds a small project that references the package and returns the reported analyzer IDs, including AD0001 and
     /// CS8032, which the compiler reports when an analyzer crashes or cannot be loaded.
     /// </summary>
