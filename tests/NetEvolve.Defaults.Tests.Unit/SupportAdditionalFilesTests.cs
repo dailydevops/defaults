@@ -3,13 +3,14 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using Microsoft.Build.Framework;
 using Microsoft.Build.Logging;
 
 internal class SupportAdditionalFilesTests
 {
-    private const string InlineTask = "NetEvolveSyncConfigFiles";
+    private const string WriteTask = "Copy";
 
     private static readonly string TargetsFile = MSBuildProjectFixture.InBuildMultiTargeting(
         "SupportAdditionalFiles.targets"
@@ -260,13 +261,13 @@ internal class SupportAdditionalFilesTests
     }
 
     [Test]
-    public async Task UpdateEditorConfig_AllFilesUpToDate_DoesNotCallInlineTask()
+    public async Task UpdateEditorConfig_AllFilesUpToDate_DoesNotWrite()
     {
         using var evaluated = MSBuildProjectFixture.Evaluate("Foo", [TargetsFile]);
         await File.WriteAllTextAsync(Path.Combine(evaluated.Directory, "Directory.Packages.props"), "<Project />")
             .ConfigureAwait(false);
 
-        // The first build has to write the files, which also proves that the logger sees the inline task.
+        // The first build has to write the files, which also proves that the logger sees the write task.
         var first = new RecordingLogger();
         var firstSuccess = evaluated.BuildTarget("UpdateEditorConfig", first);
         var second = new RecordingLogger();
@@ -275,10 +276,11 @@ internal class SupportAdditionalFilesTests
         using (Assert.Multiple())
         {
             _ = await Assert.That(firstSuccess).IsTrue();
-            _ = await Assert.That(first.Tasks).Contains(InlineTask);
+            _ = await Assert.That(first.Tasks).Contains(WriteTask);
             _ = await Assert.That(secondSuccess).IsTrue();
             _ = await Assert.That(second.Tasks).Contains("GetFileHash");
-            _ = await Assert.That(second.Tasks).DoesNotContain(InlineTask);
+            _ = await Assert.That(second.Tasks).DoesNotContain(WriteTask);
+            _ = await Assert.That(second.Tasks).DoesNotContain("Message");
         }
     }
 
@@ -327,6 +329,26 @@ internal class SupportAdditionalFilesTests
             _ = await Assert.That(success).IsTrue();
             _ = await Assert.That(logger.WarningsAndErrors).IsEmpty();
             _ = await Assert.That(File.Exists(Path.Combine(evaluated.Directory, ".gitignore"))).IsTrue();
+        }
+    }
+
+    // Inline tasks fail with MSB0001 in a `-mt` build which reuses a build process (dotnet/msbuild#15213).
+    [Test]
+    public async Task ShippedBuildFiles_DoNotUseInlineTasks()
+    {
+        var files = Directory
+            .GetFiles(
+                Path.Combine(MSBuildProjectFixture.BuildMultiTargetingDirectory, ".."),
+                "*",
+                SearchOption.AllDirectories
+            )
+            .Where(file => Path.GetExtension(file) is ".props" or ".targets" or ".proj");
+
+        foreach (var file in files)
+        {
+            _ = await Assert
+                .That(await File.ReadAllTextAsync(file).ConfigureAwait(false))
+                .DoesNotContain("TaskFactory=");
         }
     }
 
