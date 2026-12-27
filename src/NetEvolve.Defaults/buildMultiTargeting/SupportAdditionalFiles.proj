@@ -1,62 +1,19 @@
 <Project>
   <!-- Built by SupportAdditionalFiles.targets; synchronizes the configuration files into $(ConfigRoot). -->
-  <PropertyGroup>
-    <!-- A destination may be locked or replaced while it is hashed. It then counts as different, see below. -->
-    <MSBuildWarningsAsMessages>MSB3953;MSB3954;MSB4018</MSBuildWarningsAsMessages>
-  </PropertyGroup>
   <!--
-    MSBuild compiles this inline task with a separate compiler process once per fresh node, therefore it must only be
-    called when there is something to write.
-    A file is only written when its content differs from the template: it is copied to a process-unique temporary file in
-    the same directory, which then replaces the destination. Other processes that already read these files (e.g.
-    `csharpier check` reading .editorconfig) never observe a truncated or partially written file. The replacement is not
-    atomic on Windows, though: File.Replace can leave the destination missing for a short time, so a parallel reader may
-    fail with a FileNotFoundException or continue without the file.
+    Only built-in tasks: an inline task (RoslynCodeTaskFactory) fails with MSB0001 in a `dotnet build -mt` that reuses
+    the process of an earlier build without `-mt` (dotnet/msbuild#15213).
+    A file is only written when its content differs from the template: it is copied to a unique temporary file in the
+    same directory, which is then moved over the destination. Other processes that already read these files (e.g.
+    `csharpier check` reading .editorconfig) never observe a truncated or partially written file. Replacing is not
+    guaranteed to be atomic, though: a parallel reader may fail to open the file or continue without it.
   -->
-  <UsingTask TaskName="NetEvolveSyncConfigFiles" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
-    <ParameterGroup>
-      <Files ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
-    </ParameterGroup>
-    <Task>
-      <Using Namespace="System" />
-      <Using Namespace="System.IO" />
-      <Using Namespace="System.Linq" />
-      <Code Type="Fragment" Language="cs">
-        <![CDATA[
-        foreach (var item in Files)
-        {
-            var source = item.GetMetadata("FullPath");
-            var destination = item.GetMetadata("Destination");
-            try
-            {
-                var exists = File.Exists(destination);
-                var needsCopy = !exists
-                    || !File.ReadAllBytes(source).SequenceEqual(File.ReadAllBytes(destination));
-                if (needsCopy)
-                {
-                    var temp = destination + "." + System.Diagnostics.Process.GetCurrentProcess().Id + ".tmp";
-                    try
-                    {
-                        File.Copy(source, temp, true);
-                        if (exists) { File.Replace(temp, destination, null); }
-                        else { File.Move(temp, destination); }
-                        Log.LogMessage(Microsoft.Build.Framework.MessageImportance.Normal, (exists ? "Replaced '" : "Created '") + destination + "' (NetEvolve.Defaults template).");
-                    }
-                    finally
-                    {
-                        if (File.Exists(temp)) { File.Delete(temp); }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                Log.LogMessage(Microsoft.Build.Framework.MessageImportance.Low, "Could not synchronize '" + destination + "': " + ex.Message);
-            }
-        }
-        ]]>
-      </Code>
-    </Task>
-  </UsingTask>
+  <PropertyGroup>
+    <!--
+      A destination may be locked or replaced while it is hashed or written. It then stays as it is, without a warning.
+    -->
+    <MSBuildWarningsAsMessages>MSB3021;MSB3026;MSB3027;MSB3061;MSB3677;MSB3953;MSB3954;MSB4018;MSB4181</MSBuildWarningsAsMessages>
+  </PropertyGroup>
   <ItemGroup>
     <ConfigFile Include="$(MSBuildThisFileDirectory)..\configurations\template.editorconfig" Destination="$(ConfigRoot).editorconfig" />
     <ConfigFile Include="$(MSBuildThisFileDirectory)..\configurations\template.csharpierrc.yaml" Destination="$(ConfigRoot).csharpierrc.yaml" />
@@ -86,6 +43,33 @@
       <_UpToDate Include="@(_HashedDestination)" Condition=" '%(DestinationHash)' == '%(TemplateHash)' " />
       <ConfigFile Remove="@(_UpToDate)" MatchOnMetadata="Destination" />
     </ItemGroup>
-    <NetEvolveSyncConfigFiles Files="@(ConfigFile)" Condition=" '@(ConfigFile)' != '' " ContinueOnError="true" />
+    <PropertyGroup>
+      <_TempSuffix>.$([System.Guid]::NewGuid().ToString('N')).tmp</_TempSuffix>
+    </PropertyGroup>
+    <ItemGroup>
+      <_Pending Include="@(ConfigFile->'%(Destination)$(_TempSuffix)')">
+        <Source>%(ConfigFile.FullPath)</Source>
+        <Action>Created</Action>
+      </_Pending>
+      <_Pending Condition=" Exists('%(Destination)') ">
+        <Action>Replaced</Action>
+      </_Pending>
+    </ItemGroup>
+    <Copy
+      SourceFiles="@(_Pending->'%(Source)')"
+      DestinationFiles="@(_Pending)"
+      Condition=" '@(_Pending)' != '' "
+      Retries="0"
+      ContinueOnError="true"
+    />
+    <!-- Only the temporary files which could be written are moved. -->
+    <ItemGroup>
+      <_Written Include="@(_Pending->Exists())" />
+    </ItemGroup>
+    <Move Condition=" '@(_Written)' != '' " SourceFiles="@(_Written)" DestinationFiles="@(_Written->'%(Destination)')" ContinueOnError="true">
+      <Output TaskParameter="MovedFiles" ItemName="_Moved" />
+    </Move>
+    <Message Condition=" '@(_Moved)' != '' " Importance="normal" Text="%(_Moved.Action) '%(_Moved.Identity)' (NetEvolve.Defaults template)." />
+    <Delete Condition=" '@(_Written)' != '' " Files="@(_Written->Exists())" ContinueOnError="true" />
   </Target>
 </Project>
