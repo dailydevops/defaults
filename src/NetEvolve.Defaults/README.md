@@ -556,3 +556,13 @@ We welcome contributions! Please ensure all code contributions:
 - Pass all code analysis checks
 - Include comprehensive XML documentation
 - Have appropriate test coverage
+
+## Further reading
+
+- [Standardize or Drift: One Defaults Package for All Your Solutions](https://daily-devops.net/posts/netevolve-defaults-build-automation/): why this package exists and what it costs
+
+---
+
+> [!NOTE]
+> **Made with ❤️ by the NetEvolve Team**
+> Visit us at [https://daily-devops.net](https://daily-devops.net) for more information about our services and solutions.

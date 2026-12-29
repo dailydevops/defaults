@@ -171,6 +171,16 @@ For issues, feature requests, or questions:
 - [NetEvolve.Defaults.Analyzer Documentation](https://www.nuget.org/packages/NetEvolve.Defaults.Analyzer)
 - [Diagnostic Rules Reference](https://github.com/dailydevops/defaults/tree/main/docs/usage)
 
+## Further reading
+
+- [Standardize or Drift: One Defaults Package for All Your Solutions](https://daily-devops.net/posts/netevolve-defaults-build-automation/): why this package exists and what it costs
+
 ## License
 
 This project is licensed under the [MIT License](https://github.com/dailydevops/defaults/blob/main/LICENSE).
+
+---
+
+> [!NOTE]
+> **Made with ❤️ by the NetEvolve Team**
+> Visit us at [https://daily-devops.net](https://daily-devops.net) for more information about our services and solutions.
