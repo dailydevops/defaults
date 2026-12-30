@@ -48,18 +48,19 @@ internal sealed class IsPackableProjectDiagnosticAnalyzer : DiagnosticAnalyzer
         customTags: WellKnownDiagnosticTags.CompilationEnd
     );
 
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-        ImmutableArray.Create(
-            _ruleNED0001,
-            _ruleNED0002,
-            _ruleNED0003,
-            _ruleNED0004,
-            _ruleNED0005,
-            _ruleNED0006,
-            _ruleNED0007,
-            _ruleNED0008,
-            _ruleNED0009
-        );
+    private static readonly ImmutableArray<DiagnosticDescriptor> _supportedDiagnostics = ImmutableArray.Create(
+        _ruleNED0001,
+        _ruleNED0002,
+        _ruleNED0003,
+        _ruleNED0004,
+        _ruleNED0005,
+        _ruleNED0006,
+        _ruleNED0007,
+        _ruleNED0008,
+        _ruleNED0009
+    );
+
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => _supportedDiagnostics;
 
     public override void Initialize(AnalysisContext context)
     {
