@@ -30,12 +30,14 @@ internal class SupportAssemblyAttributesTests
     }
 
     [Test]
-    public async Task TestableProject_CompatibleFramework_AddsExcludeFromCodeCoverage()
+    [Arguments("net8.0")]
+    [Arguments("net11.0")]
+    public async Task TestableProject_CompatibleFramework_AddsExcludeFromCodeCoverage(string targetFramework)
     {
         var globalProperties = new Dictionary<string, string>
         {
             ["IsTestableProject"] = "true",
-            ["TargetFramework"] = "net8.0",
+            ["TargetFramework"] = targetFramework,
         };
 
         using var evaluated = MSBuildProjectFixture.Evaluate("Foo", [TargetsFile], globalProperties);
