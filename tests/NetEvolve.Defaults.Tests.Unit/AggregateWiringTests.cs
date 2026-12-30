@@ -23,7 +23,7 @@ internal class AggregateWiringTests
         await Assert.That(evaluated.GetProperty("IsPackable")).IsEqualTo("");
         await Assert.That(evaluated.GetProperty("IsTestProject")).IsEqualTo("false");
         await Assert.That(evaluated.GetProperty("WarningLevel")).IsEqualTo("9999");
-        await Assert.That(evaluated.GetProperty("Copyright")).Contains("Copyright @");
+        await Assert.That(evaluated.GetProperty("Copyright")).Contains("Copyright ©");
         await Assert.That(evaluated.GetProperty("PackageId")).IsEqualTo("Foo");
     }
 
