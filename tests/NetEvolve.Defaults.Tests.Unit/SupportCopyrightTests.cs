@@ -22,7 +22,7 @@ internal class SupportCopyrightTests
 
         using var evaluated = MSBuildProjectFixture.Evaluate("Foo", [TargetsFile], globalProperties);
 
-        await Assert.That(evaluated.GetProperty("Copyright")).IsEqualTo($"Copyright @ NetEvolve {currentYear}");
+        await Assert.That(evaluated.GetProperty("Copyright")).IsEqualTo($"Copyright © NetEvolve {currentYear}");
     }
 
     [Test]
@@ -39,19 +39,19 @@ internal class SupportCopyrightTests
 
         var expected =
             currentYear > 2020
-                ? $"Copyright @ NetEvolve 2020 - {currentYear.ToString(CultureInfo.InvariantCulture)}"
-                : "Copyright @ NetEvolve 2020";
+                ? $"Copyright © NetEvolve 2020 - {currentYear.ToString(CultureInfo.InvariantCulture)}"
+                : "Copyright © NetEvolve 2020";
         await Assert.That(evaluated.GetProperty("Copyright")).IsEqualTo(expected);
     }
 
     [Test]
     public async Task Copyright_PreSetValue_IsPreserved()
     {
-        var globalProperties = new Dictionary<string, string> { ["Copyright"] = "Copyright @ Custom 1999" };
+        var globalProperties = new Dictionary<string, string> { ["Copyright"] = "Copyright © Custom 1999" };
 
         using var evaluated = MSBuildProjectFixture.Evaluate("Foo", [TargetsFile], globalProperties);
 
-        await Assert.That(evaluated.GetProperty("Copyright")).IsEqualTo("Copyright @ Custom 1999");
+        await Assert.That(evaluated.GetProperty("Copyright")).IsEqualTo("Copyright © Custom 1999");
     }
 
     [Test]
@@ -62,6 +62,6 @@ internal class SupportCopyrightTests
 
         using var evaluated = MSBuildProjectFixture.Evaluate("Foo", [TargetsFile], globalProperties);
 
-        await Assert.That(evaluated.GetProperty("Copyright")).IsEqualTo($"Copyright @ NetEvolve {currentYear}");
+        await Assert.That(evaluated.GetProperty("Copyright")).IsEqualTo($"Copyright © NetEvolve {currentYear}");
     }
 }

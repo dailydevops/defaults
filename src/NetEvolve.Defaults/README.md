@@ -236,7 +236,7 @@ A value set in `Directory.Build.props` or in the project file always takes prece
 | -------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Company`            | (Not set by defaults) | Company name used in copyright and package metadata.                                                                                                     |
 | `CopyrightYearStart` | (Current year)        | Starting year for copyright notice. Auto-calculated from current year.                                                                                   |
-| `Copyright`          | Auto-calculated       | Copyright notice. Automatically generated as "Copyright @ {Company} {YearStart}" or "Copyright @ {Company} {YearStart} - {CurrentYear}" if years differ. |
+| `Copyright`          | Auto-calculated       | Copyright notice. Automatically generated as "Copyright © {Company} {YearStart}" or "Copyright © {Company} {YearStart} - {CurrentYear}" if years differ. |
 
 **Example:**
 
