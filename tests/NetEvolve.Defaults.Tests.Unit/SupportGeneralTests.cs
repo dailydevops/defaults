@@ -297,6 +297,7 @@ internal class SupportGeneralTests
     [Arguments("net5.0")]
     [Arguments("net8.0")]
     [Arguments("net10.0")]
+    [Arguments("net11.0")]
     [Arguments("")]
     public async Task NoWarn_SupportedOrMissingTargetFramework_DoesNotContainCA1062(string targetFramework)
     {
