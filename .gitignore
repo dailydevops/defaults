@@ -361,6 +361,15 @@ MigrationBackup/
 # Ionide (cross platform F# VS Code tools) working folder
 .ionide/
 
+# Local secrets
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+secrets.json
+secrets.*.json
+
 # Prevent nested .editorconfig files - only root .editorconfig should be used
 **/.editorconfig
 !/.editorconfig
